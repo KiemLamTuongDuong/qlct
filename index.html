@@ -408,7 +408,7 @@ window.addEventListener('resize',sauCheDoMayTinh);window.addEventListener('orien
 document.addEventListener('DOMContentLoaded',sauCheDoMayTinh);setTimeout(sauCheDoMayTinh,0);
 
 /* ===== CỠ CHỮ (mỗi máy chọn riêng) ===== */
-var BAN_APP='1.0';
+var BAN_APP='1.1';
 var CO_CHU='1';try{CO_CHU=localStorage.getItem('qlct_cochu')||'1'}catch(e){}
 function apCoChu(){var a=$('app');if(a)a.style.zoom=CO_CHU==='1'?'':CO_CHU}
 function datCoChu(v){CO_CHU=v;try{localStorage.setItem('qlct_cochu',v)}catch(e){}apCoChu()}
@@ -1929,7 +1929,7 @@ function nvForm(body,edit,tu){
   var khBox=el('div',{},[hangO([{lb:['Tháng kế hoạch ',el('i',{text:'*'})],node:khThang,w:1.6},{lb:['Số đợt tuần tra ',el('i',{text:'*'})],node:khDot,w:1}]),
     el('label',{class:'l',text:'Tiểu khu đăng ký'}),khTk,el('div',{class:'hint',text:'Ghi số các tiểu khu, cách nhau bằng dấu phẩy.'}),
     el('label',{class:'l',text:'Thời gian thực hiện (không bắt buộc)'}),
-    el('div',{style:'display:flex;gap:8px;align-items:center'},[el('span',{class:'mut',text:'Từ'}),khTu,el('span',{class:'mut',text:'đến'}),khDen]),
+    hangO([{lb:'Từ ngày',node:khTu},{lb:'Đến ngày',node:khDen}]),
     el('div',{class:'hint',text:'Nhiệm vụ tự hoàn thành khi nhật ký "Tuần tra rừng" (của người nhận hoặc người phối hợp) trong thời gian kế hoạch đi đủ các tiểu khu và đủ số đợt. Hết hạn (hết tháng hoặc hết "đến ngày") mà chưa đủ thì tính chưa hoàn thành.'})]);
   var tenLb=el('label',{class:'l'},['Tên hồ sơ / nhiệm vụ ',el('i',{text:'*'})]);
   var ten=el('textarea',{rows:'2',placeholder:'Tên hồ sơ / nhiệm vụ'});if(edit)ten.value=edit.ten;
