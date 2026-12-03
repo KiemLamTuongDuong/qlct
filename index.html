@@ -236,11 +236,11 @@ function post(body){
 }
 /* link nhập số liệu cho khách (?khach=<mã>): không đăng nhập, chỉ màn Số liệu tháng; SLT_* → KH_* */
 var KHACH_MA=(function(){try{return new URLSearchParams(location.search).get('khach')||''}catch(e){return ''}})();
-/* ===== BẢN XEM THỬ cho khách tham khảo (?xemthu) =====
+/* ===== BẢN DEMO cho khách tham khảo (?demo; ?xemthu vẫn dùng được) =====
    Dữ liệu mẫu (tên cán bộ, số liệu GIẢ) nằm trong xemthu.js – tạo bằng KiemThu/xemthu/ghi_xemthu.js.
    Không gọi máy chủ, không đăng nhập, mọi thao tác ghi/sửa/xóa bị chặn. */
-var XEM_THU=!KHACH_MA&&(function(){try{return new URLSearchParams(location.search).has('xemthu')}catch(e){return false}})();
-var XT_DL=null,XT_MSG='Đây là bản xem thử giao diện với dữ liệu mẫu – không lưu được thông tin.';
+var XEM_THU=!KHACH_MA&&(function(){try{var q=new URLSearchParams(location.search);return q.has('demo')||q.has('xemthu')}catch(e){return false}})();
+var XT_DL=null,XT_MSG='Đây là bản demo với dữ liệu mẫu – không lưu được thông tin.';
 function xtJson(o){if(Array.isArray(o))return '['+o.map(xtJson).join(',')+']';if(o&&typeof o==='object')return '{'+Object.keys(o).sort().filter(function(k){return o[k]!==undefined}).map(function(k){return JSON.stringify(k)+':'+xtJson(o[k])}).join(',')+'}';return JSON.stringify(o)}
 function xtKey(a,p){var q=Object.assign({},p||{});delete q.cid;return a+'|'+xtJson(q)}
 function xtBao(){
@@ -250,17 +250,17 @@ function xtBao(){
 function xtGoi(action,params){
   var d=XT_DL||{k:{},a:{}},r=d.k[xtKey(action,params)]||d.a[action];
   if(r)return Promise.resolve(JSON.parse(JSON.stringify(r)));
-  if(CHI_DOC[action])return Promise.resolve({ok:false,message:'Bản xem thử chưa có dữ liệu mẫu cho mục này.'});
+  if(CHI_DOC[action])return Promise.resolve({ok:false,message:'Bản demo chưa có dữ liệu mẫu cho mục này.'});
   xtBao();return Promise.resolve({ok:false,xemThu:1,message:XT_MSG});
 }
 function xtBoot(){
-  show([msgCard('Đang mở bản xem thử…')]);
+  show([msgCard('Đang mở bản demo…')]);
   var s=document.createElement('script');s.src='xemthu.js?v='+BAN_APP;
   s.onload=function(){
     XT_DL=window.XEM_THU_DL||null;
     if(!XT_DL){show([msgCard('Không tải được dữ liệu mẫu.',true,[retry(xtBoot)])]);return}
     document.body.classList.add('xemthu');
-    if(!$('xtdai'))document.body.appendChild(el('div',{id:'xtdai',class:'xtdai'},[el('span',{text:'👁️ BẢN XEM THỬ – dữ liệu mẫu, không lưu được thông tin'})]));
+    if(!$('xtdai'))document.body.appendChild(el('div',{id:'xtdai',class:'xtdai'},[el('span',{text:'👁️ BẢN DEMO – dữ liệu mẫu, không lưu được thông tin'})]));
     route(JSON.parse(JSON.stringify(XT_DL.a.ME)));
   };
   s.onerror=function(){show([msgCard('Không tải được dữ liệu mẫu. Kiểm tra mạng rồi thử lại.',true,[retry(xtBoot)])])};
@@ -846,7 +846,7 @@ function home(){
   var coChu=el('span',{class:'cochu'},[el('span',{text:'Cỡ chữ:',style:'border:none;padding:0;cursor:default;font-weight:normal;color:var(--mut)'})].concat(
     [['1','A'],['1.12','A+'],['1.25','A++']].map(function(x){return el('span',{class:CO_CHU===x[0]?'on':'',text:x[1],onclick:function(){datCoChu(x[0]);home()}})})));
   show([el('div',{class:'card chao'},[el('p',{class:'hello',text:'Xin chào, '+u.ten}),el('div',{},chips),
-        el('p',{class:'mut',style:'margin:6px 0 0'},[el('span',{class:'link',text:'🔔 Thông báo',onclick:tbView}),el('span',{text:' · '}),(XEM_THU?el('span',{class:'link',text:'Thoát bản xem thử',onclick:function(){location.href=location.pathname}}):el('span',{class:'link',text:'Đăng xuất',onclick:dangXuat})),el('span',{text:' · '}),coChu]),el('div',{class:'mut',style:'font-size:11px;margin-top:4px',text:'Phiên bản '+BAN_APP})]),
+        el('p',{class:'mut',style:'margin:6px 0 0'},[el('span',{class:'link',text:'🔔 Thông báo',onclick:tbView}),el('span',{text:' · '}),(XEM_THU?el('span',{class:'link',text:'Thoát bản demo',onclick:function(){location.href=location.pathname}}):el('span',{class:'link',text:'Đăng xuất',onclick:dangXuat})),el('span',{text:' · '}),coChu]),el('div',{class:'mut',style:'font-size:11px;margin-top:4px',text:'Phiên bản '+BAN_APP})]),
     ME.baoTri&&c.quanTri?el('div',{class:'card btcanh'},[el('b',{text:'🛠️ Đang bật chế độ bảo trì'}),
       el('div',{class:'mut',text:'Người dùng chỉ thấy trang "Hệ thống đang bảo trì" (dự kiến xong '+denBaoTri(ME.baoTri.den)+'). Tắt ở ⚙️ Quản lý.'})]):null,
     moiBatThongBao()].concat(tbQtCards(),[grid]));
