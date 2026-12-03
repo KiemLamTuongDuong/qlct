@@ -152,7 +152,7 @@ table.hat .me td.nm{background:#e6f2ea;font-weight:bold}
 .xlov{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:70;display:flex;align-items:flex-end;justify-content:center}
 .xlbox{background:#fff;border-radius:16px 16px 0 0;padding:18px 16px 22px;width:100%;max-width:520px}
 .xlbox button{width:100%}
-.lsr{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.lsl i{color:#c0392b;font-style:normal}.lsr>div{min-width:0}.lsr input,.lsr select{width:100%;box-sizing:border-box}.lsl{font-size:13px;margin-bottom:2px}.cgd.lsr{margin:6px 0 0}.dgtb td,.dgtb th{text-align:center;white-space:nowrap}.dgtb td.tn{text-align:left;white-space:normal}.dgdb{font-size:13px}.dgtb .chip{margin:0;font-size:13px;padding:3px 8px;white-space:nowrap}.dgtb td,.dgtb th{padding:6px 5px}.dgtb td:not(.tn){text-align:center}.dgok{background:#e3f3e8;color:#1f6b3a}.dgno{background:#fdecea;color:#b03a2e}.dgthieu{color:#b03a2e;font-weight:600}.dgtom{margin:6px 0}.dgtong td{font-weight:700;background:#f3f7f4}.ctd{border-left:3px solid #cfe3d6;padding:2px 0 8px 10px;margin-top:10px}.sltt{margin-top:4px;line-height:1.45}.sltt b{color:#2c5e3f;font-weight:600}.lsr .lsl{font-size:14px;font-weight:600;color:#33443b;line-height:1.25}.cgx{padding:8px 12px}.khdau .hd{font-size:19px}.khchon{display:flex;gap:10px;align-items:flex-start;margin-top:14px;cursor:pointer}.khchon input{width:20px;height:20px;margin-top:3px;flex:0 0 auto}.khlo{margin:6px 0 0 30px}.khurl{font-size:13px;color:#456;margin:6px 0}.thieu{border-color:#c0392b!important;box-shadow:0 0 0 3px rgba(192,57,43,.2)!important;border-radius:10px}.thieuTb{color:#c0392b;font-size:13px;font-weight:600;margin-top:4px}.pick label.pkall{position:sticky;top:0;background:#fff;z-index:1;border-bottom:1px solid var(--line)}
+.lsr{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.lsl i{color:#c0392b;font-style:normal}.lsr>div{min-width:0}.lsr input,.lsr select{width:100%;box-sizing:border-box}.lsl{font-size:13px;margin-bottom:2px}.cgd.lsr{margin:6px 0 0}.dgtb td,.dgtb th{text-align:center;white-space:nowrap}.dgtb td.tn{text-align:left;white-space:normal}.dgdb{font-size:13px}.dgtb .chip{margin:0;font-size:13px;padding:3px 8px;white-space:nowrap}.dgtb td,.dgtb th{padding:6px 5px}.dgtb td:not(.tn){text-align:center}.dgok{background:#e3f3e8;color:#1f6b3a}.dgno{background:#fdecea;color:#b03a2e}.dgthieu{color:#b03a2e;font-weight:600}.dgtom{margin:6px 0}.dgtong td{font-weight:700;background:#f3f7f4}.ctd{border-left:3px solid #cfe3d6;padding:2px 0 8px 10px;margin-top:10px}.sltt{margin-top:4px;line-height:1.45}.sltt b{color:#2c5e3f;font-weight:600}.lsr .lsl{font-size:14px;font-weight:600;color:#33443b;line-height:1.25}.cgx{padding:8px 12px}.khdau .hd{font-size:19px}.khchon{display:flex;gap:10px;align-items:flex-start;margin-top:14px;cursor:pointer}.khchon input{width:20px;height:20px;margin-top:3px;flex:0 0 auto}.khlo{margin:6px 0 0 30px}.khurl{font-size:13px;color:#456;margin:6px 0}.thieu{border-color:#c0392b!important;box-shadow:0 0 0 3px rgba(192,57,43,.2)!important;border-radius:10px}.thieuTb{color:#c0392b;font-size:13px;font-weight:600;margin-top:4px}.xtdai{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#b8860b;color:#fff;text-align:center;font-size:14px;font-weight:600;padding:6px 10px;box-shadow:0 -2px 6px rgba(0,0,0,.15)}body.xemthu{padding-bottom:40px}.xttb{position:fixed;left:50%;transform:translateX(-50%);bottom:48px;z-index:21;background:#333;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;max-width:92vw;text-align:center;display:none;box-shadow:0 4px 12px rgba(0,0,0,.25)}.pick label.pkall{position:sticky;top:0;background:#fff;z-index:1;border-bottom:1px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:#1d2b24;color:#fff;padding:12px 18px;border-radius:12px;font-size:16px;z-index:60;max-width:90%}
 .capnhat{position:fixed;left:0;right:0;bottom:0;background:#fff8e1;border-top:2px solid #e0b000;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:center;z-index:70;font-size:16px}
 .capnhat .p{width:auto;padding:8px 16px}
@@ -236,7 +236,38 @@ function post(body){
 }
 /* link nhập số liệu cho khách (?khach=<mã>): không đăng nhập, chỉ màn Số liệu tháng; SLT_* → KH_* */
 var KHACH_MA=(function(){try{return new URLSearchParams(location.search).get('khach')||''}catch(e){return ''}})();
+/* ===== BẢN XEM THỬ cho khách tham khảo (?xemthu) =====
+   Dữ liệu mẫu (tên cán bộ, số liệu GIẢ) nằm trong xemthu.js – tạo bằng KiemThu/xemthu/ghi_xemthu.js.
+   Không gọi máy chủ, không đăng nhập, mọi thao tác ghi/sửa/xóa bị chặn. */
+var XEM_THU=!KHACH_MA&&(function(){try{return new URLSearchParams(location.search).has('xemthu')}catch(e){return false}})();
+var XT_DL=null,XT_MSG='Đây là bản xem thử giao diện với dữ liệu mẫu – không lưu được thông tin.';
+function xtJson(o){if(Array.isArray(o))return '['+o.map(xtJson).join(',')+']';if(o&&typeof o==='object')return '{'+Object.keys(o).sort().filter(function(k){return o[k]!==undefined}).map(function(k){return JSON.stringify(k)+':'+xtJson(o[k])}).join(',')+'}';return JSON.stringify(o)}
+function xtKey(a,p){var q=Object.assign({},p||{});delete q.cid;return a+'|'+xtJson(q)}
+function xtBao(){
+  var t=$('xttb');if(!t){t=el('div',{id:'xttb',class:'xttb'});document.body.appendChild(t)}
+  t.textContent='🔒 '+XT_MSG;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},3500);
+}
+function xtGoi(action,params){
+  var d=XT_DL||{k:{},a:{}},r=d.k[xtKey(action,params)]||d.a[action];
+  if(r)return Promise.resolve(JSON.parse(JSON.stringify(r)));
+  if(CHI_DOC[action])return Promise.resolve({ok:false,message:'Bản xem thử chưa có dữ liệu mẫu cho mục này.'});
+  xtBao();return Promise.resolve({ok:false,xemThu:1,message:XT_MSG});
+}
+function xtBoot(){
+  show([msgCard('Đang mở bản xem thử…')]);
+  var s=document.createElement('script');s.src='xemthu.js?v='+BAN_APP;
+  s.onload=function(){
+    XT_DL=window.XEM_THU_DL||null;
+    if(!XT_DL){show([msgCard('Không tải được dữ liệu mẫu.',true,[retry(xtBoot)])]);return}
+    document.body.classList.add('xemthu');
+    if(!$('xtdai'))document.body.appendChild(el('div',{id:'xtdai',class:'xtdai'},[el('span',{text:'👁️ BẢN XEM THỬ – dữ liệu mẫu, không lưu được thông tin'})]));
+    route(JSON.parse(JSON.stringify(XT_DL.a.ME)));
+  };
+  s.onerror=function(){show([msgCard('Không tải được dữ liệu mẫu. Kiểm tra mạng rồi thử lại.',true,[retry(xtBoot)])])};
+  document.head.appendChild(s);
+}
 function call(action,params,khongXepHang){
+  if(XEM_THU)return xtGoi(action,params);
   if(KHACH_MA){
     if(!/^SLT_/.test(action))return Promise.resolve({ok:false,message:'Link khách chỉ dùng cho nhập số liệu tháng.'});
     params=Object.assign({},params||{});
@@ -290,7 +321,7 @@ function cdon(){var a=ckeys().map(function(k){var o=cget(k);return {k:k,t:o?o.t:
 function cxoa(kind,giuME){ckeys().forEach(function(k){var p=k.split(':');if((!kind||p[2]===kind)&&!(giuME&&p[3]==='ME'))try{localStorage.removeItem(k)}catch(e){}})}
 function dongBoHien(){var n=$('sync');if(n)n.style.display=PENDING>0?'':'none'}
 function callView(action,params){
-  if(KHACH_MA)return call(action,params);
+  if(KHACH_MA||XEM_THU)return call(action,params);
   var k=ckey('v',action,params),hit=cget(k),okFns=[],errFns=[],v1=-1,my=LATEST[action]=(LATEST[action]||0)+1;
   var obj={then:function(f){okFns.push(f);return obj},catch:function(f){errFns.push(f);return obj}};
   function fire(d){okFns.forEach(function(f){f(d)})}
@@ -312,6 +343,7 @@ function callView(action,params){
   return obj;
 }
 function callCfg(action,apply){
+  if(XEM_THU)return call(action);
   var k=ckey('c',action,{}),hit=cget(k);
   var net=call(action).then(function(r){if(r&&r.ok){cset(k,r);if(hit)apply(r)}return r});
   if(hit){net.catch(function(){});return Promise.resolve(hit.d)}
@@ -511,6 +543,7 @@ function lamMoiToken(){
   }).catch(function(){});
 }
 function moiBatThongBao(){
+  if(XEM_THU)return null;
   try{if(!pushHoTro()||Notification.permission!=='default'||localStorage.getItem('qlct_push_bo'))return null}catch(e){return null}
   var box=el('div',{class:'card',style:'border-left:4px solid var(--g2)'});
   var msg=el('div',{});
@@ -657,6 +690,7 @@ function boot(){
   if(CH.TEN_DON_VI&&$('donvi'))$('donvi').textContent=CH.TEN_DON_VI.toLocaleUpperCase('vi');
   capNhatMang();
   if(KHACH_MA){khachBoot();return}
+  if(XEM_THU){xtBoot();return}
   if(!(phien()||{}).token){dangNhapView();return}
   show([msgCard('Đang tải…')]);
   callView('ME').then(route).catch(function(e){show([msgCard('Lỗi: '+errMsg(e),true,[retry(boot)])])});
@@ -666,7 +700,8 @@ function route(r){
   ME=r;
   if(r.baoTri&&!(r.caps&&r.caps.quanTri))return baoTriView(r.baoTri);
   if(r.state==='OK'){
-    home();if(!window.__lan1){window.__lan1=1;moTheoLienKet();setTimeout(lamMoiToken,2500)}
+    home();if(XEM_THU)return;
+    if(!window.__lan1){window.__lan1=1;moTheoLienKet();setTimeout(lamMoiToken,2500)}
     hangChoHien();if(!window.__taiSan){window.__taiSan=1;setTimeout(function(){dongBo(taiSan)},1500)}return}
   if(r.state==='CHUA_LIEN_KET')return lienKet(r);
   if(r.state==='CHO_DUYET')return show([msgCard('Yêu cầu của bạn (tên: '+r.ten+') đã được gửi. Vui lòng chờ quản trị duyệt rồi mở lại ứng dụng.',false,[el('button',{class:'s',text:'Kiểm tra lại',onclick:boot}),' ',el('button',{class:'s',text:'Đổi tài khoản',onclick:dangXuat})])]);
@@ -811,7 +846,7 @@ function home(){
   var coChu=el('span',{class:'cochu'},[el('span',{text:'Cỡ chữ:',style:'border:none;padding:0;cursor:default;font-weight:normal;color:var(--mut)'})].concat(
     [['1','A'],['1.12','A+'],['1.25','A++']].map(function(x){return el('span',{class:CO_CHU===x[0]?'on':'',text:x[1],onclick:function(){datCoChu(x[0]);home()}})})));
   show([el('div',{class:'card chao'},[el('p',{class:'hello',text:'Xin chào, '+u.ten}),el('div',{},chips),
-        el('p',{class:'mut',style:'margin:6px 0 0'},[el('span',{class:'link',text:'🔔 Thông báo',onclick:tbView}),el('span',{text:' · '}),el('span',{class:'link',text:'Đăng xuất',onclick:dangXuat}),el('span',{text:' · '}),coChu]),el('div',{class:'mut',style:'font-size:11px;margin-top:4px',text:'Phiên bản '+BAN_APP})]),
+        el('p',{class:'mut',style:'margin:6px 0 0'},[el('span',{class:'link',text:'🔔 Thông báo',onclick:tbView}),el('span',{text:' · '}),(XEM_THU?el('span',{class:'link',text:'Thoát bản xem thử',onclick:function(){location.href=location.pathname}}):el('span',{class:'link',text:'Đăng xuất',onclick:dangXuat})),el('span',{text:' · '}),coChu]),el('div',{class:'mut',style:'font-size:11px;margin-top:4px',text:'Phiên bản '+BAN_APP})]),
     ME.baoTri&&c.quanTri?el('div',{class:'card btcanh'},[el('b',{text:'🛠️ Đang bật chế độ bảo trì'}),
       el('div',{class:'mut',text:'Người dùng chỉ thấy trang "Hệ thống đang bảo trì" (dự kiến xong '+denBaoTri(ME.baoTri.den)+'). Tắt ở ⚙️ Quản lý.'})]):null,
     moiBatThongBao()].concat(tbQtCards(),[grid]));
