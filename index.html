@@ -144,6 +144,7 @@ table.hat .me td.nm{background:#e6f2ea;font-weight:bold}
 .anho img{width:100%;height:100%;object-fit:cover;display:block}
 .anhx{position:absolute;top:3px;right:3px;width:28px!important;height:28px;padding:0!important;border-radius:50%!important;background:rgba(0,0,0,.6)!important;color:#fff!important;border:0!important;font-size:14px;min-height:0!important}
 .anhnho{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);color:#fff;font-size:11px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kemnut{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 8px}.kemnut>span:empty{display:none}
 .tepdong{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.tepic{font-size:26px;flex:none}.tepten{flex:1;min-width:0;overflow-wrap:anywhere}
 .anhov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:80;display:flex;justify-content:center;align-items:stretch}
 .anhnoi{background:#fff;width:100%;max-width:720px;overflow-y:auto}
@@ -443,7 +444,7 @@ window.addEventListener('resize',sauCheDoMayTinh);window.addEventListener('orien
 document.addEventListener('DOMContentLoaded',sauCheDoMayTinh);setTimeout(sauCheDoMayTinh,0);
 
 /* ===== CỠ CHỮ (mỗi máy chọn riêng) ===== */
-var BAN_APP='1.4';
+var BAN_APP='1.5';
 var CO_CHU='1';try{CO_CHU=localStorage.getItem('qlct_cochu')||'1'}catch(e){}
 function apCoChu(){var a=$('app');if(a)a.style.zoom=CO_CHU==='1'?'':CO_CHU}
 function datCoChu(v){CO_CHU=v;try{localStorage.setItem('qlct_cochu',v)}catch(e){}apCoChu()}
@@ -1786,10 +1787,14 @@ function nkForm(body,edit,preset){
   /* ảnh hiện trường: ghi mới → chọn ảnh, gửi sau khi lưu; sửa → mở màn ảnh của nhật ký */
   var ANH=edit?null:oChonAnh(),anhSua=el('div',{});
   var TEP=edit||!coTep()?null:oChonTep(),tepSua=el('div',{});
+  /* một mục chung "Gắn ảnh / tệp": 2 nút cùng hàng, ảnh và tệp đã chọn hiện bên dưới */
+  var kemBox=el('div',{},[el('label',{class:'l',text:'Gắn ảnh / tệp (không bắt buộc, tối đa 5 file/loại)'}),
+    el('div',{class:'btns kemnut'},[ANH?ANH.nutO:null,TEP?TEP.nutO:null]),ANH?ANH.box:null,TEP?TEP.box:null]);
   function anhSync(){
     var h=hdSel.value===''?null:CFG.hoatDong[+hdSel.value],co=!!(h&&h.anh&&ME&&ME.anh);
-    if(ANH)ANH.box.style.display=co?'':'none';
-    var coT=coTep()&&!!h&&!h.nghi;if(TEP)TEP.box.style.display=coT?'':'none';
+    if(ANH){ANH.box.style.display=co?'':'none';ANH.nutO.style.display=co?'':'none'}
+    var coT=coTep()&&!!h&&!h.nghi;if(TEP){TEP.box.style.display=coT?'':'none';TEP.nutO.style.display=coT?'':'none'}
+    kemBox.style.display=(ANH&&co)||(TEP&&coT)?'':'none';
     tepSua.innerHTML='';
     if(edit&&coTep()&&(coT||edit.soTep))tepSua.appendChild(el('p',{},[el('button',{class:'s',text:edit.soTep?'📎 Tệp đã gắn ('+edit.soTep+') – xem, thêm, xóa':'📎 Gắn tệp cho nhật ký này',onclick:function(){
       xemTep(edit.ma,edit.hd+' · '+fmtVN(edit.ngay)+' · '+edit.buoi,function(n){edit.soTep=n;anhSync()})}})]));
@@ -1885,7 +1890,7 @@ function nkForm(body,edit,preset){
     el('label',{class:'l'},[CFG.coDiaDiem?'Nội dung':'Nội dung / địa điểm']),nd,
     CFG.coDiaDiem?el('label',{class:'l',text:'Địa điểm'}):null,CFG.coDiaDiem?ddXa:null,CFG.coDiaDiem?el('div',{style:'height:6px'}):null,CFG.coDiaDiem?ddTxt:null,
     CFG.coDiaDiem?el('div',{class:'hint',text:'Báo cáo theo địa bàn tính theo xã chọn ở đây (ví dụ đi tuyên truyền ở xã khác địa bàn mình). Không chọn xã thì tính theo địa bàn của người nhập.'}):null,
-    fieldBox,ANH?ANH.box:null,anhSua,TEP?TEP.box:null,tepSua
+    fieldBox,kemBox,anhSua,tepSua
   ]),el('div',{class:'card'},[btn,btnChi?el('div',{style:'height:8px'}):null,btnChi,msg])].forEach(function(n){if(n)body.appendChild(n)});
   anhSync();
 }
@@ -3004,12 +3009,12 @@ function oChonAnh(){
     luoi.innerHTML='';
     ds.forEach(function(x,i){luoi.appendChild(el('div',{class:'anho'},[el('img',{src:x.u,alt:''}),
       el('button',{class:'anhx',text:'✕',title:'Bỏ ảnh này',onclick:function(){URL.revokeObjectURL(x.u);ds.splice(i,1);ve()}})]))});
-    nut.textContent=ds.length?'📷 Thêm ảnh ('+ds.length+'/5)':'📷 Chụp / chọn ảnh';
+    nut.textContent=ds.length?'📷 Thêm ảnh ('+ds.length+'/5)':'📷 Gắn ảnh';
     nut.style.display=ds.length>=5?'none':'';
   }
-  var nut=el('button',{class:'s',text:'📷 Chụp / chọn ảnh',onclick:function(){inp.click()}});
-  var box=el('div',{},[el('label',{class:'l',text:'Ảnh hiện trường (không bắt buộc, tối đa 5 ảnh)'}),luoi,nut,inp]);
-  return {box:box,files:function(){return ds.map(function(x){return x.f})},xoaHet:function(){ds.forEach(function(x){URL.revokeObjectURL(x.u)});ds=[];ve()}};
+  var nut=el('button',{class:'s',text:'📷 Gắn ảnh',onclick:function(){inp.click()}});
+  var box=el('div',{},[luoi,inp]),nutO=el('span',{},[nut]);   /* nút đặt cùng hàng với nút gắn tệp (form ghi nhật ký) */
+  return {box:box,nutO:nutO,files:function(){return ds.map(function(x){return x.f})},xoaHet:function(){ds.forEach(function(x){URL.revokeObjectURL(x.u)});ds=[];ve()}};
 }
 /* nút "📷 Ảnh (n)" ở danh sách nhật ký / lịch */
 function nutAnh(x,choThem){
@@ -3143,12 +3148,12 @@ function oChonTep(){
     ds.forEach(function(f,i){dsBox.appendChild(el('div',{class:'tepdong'},[el('span',{class:'tepic',text:tepIc(f.name)}),
       el('div',{class:'tepten'},[el('div',{text:f.name}),el('div',{class:'mut',text:kbChu(f.size)})]),
       el('button',{class:'s',text:'✕',title:'Bỏ tệp này',onclick:function(){ds.splice(i,1);ve()}})]))});
-    nut.textContent=ds.length?'📎 Thêm tệp ('+ds.length+'/'+TEP_TOI_DA+')':'📎 Chọn tệp';
+    nut.textContent=ds.length?'📎 Thêm tệp ('+ds.length+'/'+TEP_TOI_DA+')':'📎 Gắn tệp';
     nut.style.display=ds.length>=TEP_TOI_DA?'none':'';
   }
-  var nut=el('button',{class:'s',text:'📎 Chọn tệp',onclick:function(){inp.click()}});
-  var box=el('div',{},[el('label',{class:'l',text:'Tệp đính kèm (không bắt buộc, tối đa '+TEP_TOI_DA+' tệp)'}),dsBox,nut,inp]);
-  return {box:box,files:function(){return ds.slice()},xoaHet:function(){ds=[];ve()}};
+  var nut=el('button',{class:'s',text:'📎 Gắn tệp',onclick:function(){inp.click()}});
+  var box=el('div',{},[dsBox,inp]),nutO=el('span',{},[nut]);
+  return {box:box,nutO:nutO,files:function(){return ds.slice()},xoaHet:function(){ds=[];ve()}};
 }
 /* nút "📎 Tệp (n)" ở danh sách nhật ký / lịch */
 function nutTep(x,choThem){
