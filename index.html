@@ -3017,13 +3017,14 @@ function oChonAnh(){
   return {box:box,nutO:nutO,files:function(){return ds.map(function(x){return x.f})},xoaHet:function(){ds.forEach(function(x){URL.revokeObjectURL(x.u)});ds=[];ve()}};
 }
 /* nút "📷 Ảnh (n)" ở danh sách nhật ký / lịch */
-function nutAnh(x,choThem){
-  if(!(ME&&ME.anh))return null;   // quản trị chưa bật chức năng ảnh
-  if(!x.soAnh&&!choThem)return null;
-  return el('button',{class:'s',text:x.soAnh?'📷 Ảnh ('+x.soAnh+')':'📷 Gắn ảnh',onclick:function(){xemAnh(x.ma,x.hd+' · '+fmtVN(x.ngay)+' · '+x.buoi,function(n){x.soAnh=n})}});
+/* 03/12/2026: ở danh sách nhật ký / lịch chỉ XEM (có ảnh mới hiện nút); gắn, xóa ảnh khi ghi mới hoặc bấm Sửa */
+function nutAnh(x){
+  if(!(ME&&ME.anh))return null;   // chưa được cấp quyền ảnh hiện trường
+  if(!x.soAnh)return null;
+  return el('button',{class:'s',text:'📷 Ảnh ('+x.soAnh+')',onclick:function(){xemAnh(x.ma,x.hd+' · '+fmtVN(x.ngay)+' · '+x.buoi,function(n){x.soAnh=n},true)}});
 }
 /* màn xem ảnh của một nhật ký: lưới ảnh nhỏ → chạm để xem lớn, tải về, xóa; thêm ảnh nếu có quyền */
-function xemAnh(ma,tieuDe,khiDoi){
+function xemAnh(ma,tieuDe,khiDoi,chiXem){
   var ov=el('div',{class:'anhov'}),noi=el('div',{class:'anhnoi'}),cu=window.CUR_BACK;
   ov.appendChild(noi);document.body.appendChild(ov);document.body.style.overflow='hidden';
   function dong(){ov.remove();document.body.style.overflow='';if(typeof CUR_BACK!=='undefined'){CUR_BACK=cu}}
@@ -3040,7 +3041,7 @@ function xemAnh(ma,tieuDe,khiDoi){
   function moLuoi(r){
     if(r)R=r;lon=null;noi.innerHTML='';
     var them=null,msg=el('div',{});
-    if(R.them){
+    if(R.them&&!chiXem){
       var inp=el('input',{type:'file',accept:'image/*',multiple:'multiple'});inp.style.display='none';
       inp.addEventListener('change',function(){
         var fs=[].slice.call(inp.files||[]).slice(0,R.toiDa-DS.length);inp.value='';if(!fs.length)return;
@@ -3054,7 +3055,7 @@ function xemAnh(ma,tieuDe,khiDoi){
       them=el('button',{class:'p',text:'📷 Thêm ảnh',onclick:function(){if(!navigator.onLine){alert('Cần có mạng để gửi ảnh.');return}inp.click()}});
       noi.appendChild(dau('Ảnh hiện trường ('+DS.length+')',[them,inp,el('button',{class:'s',text:'Đóng',onclick:dong})]));
     }else noi.appendChild(dau('Ảnh hiện trường ('+DS.length+')',[el('button',{class:'s',text:'Đóng',onclick:dong})]));
-    if(!DS.length){noi.appendChild(el('div',{class:'mut',style:'padding:16px',text:R.them?'Chưa có ảnh. Bấm "📷 Thêm ảnh" để chụp hoặc chọn ảnh.':'Chưa có ảnh nào.'}));return}
+    if(!DS.length){noi.appendChild(el('div',{class:'mut',style:'padding:16px',text:R.them&&!chiXem?'Chưa có ảnh. Bấm "📷 Thêm ảnh" để chụp hoặc chọn ảnh.':'Chưa có ảnh nào.'}));return}
     var luoi=el('div',{class:'anhluoi lon'});
     DS.forEach(function(a,i){
       var im=el('img',{alt:''}),o=el('div',{class:'anho',onclick:function(){moLon(i)}},[im,el('div',{class:'anhnho',text:a.nguoi})]);
@@ -3075,7 +3076,7 @@ function xemAnh(ma,tieuDe,khiDoi){
       else{var u=URL.createObjectURL(b),l=el('a',{href:u,download:ten});document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove()},5000)}
     }});
     var nuts=[el('button',{class:'s',text:'‹',onclick:function(){moLon((i-1+DS.length)%DS.length)}}),el('button',{class:'s',text:'›',onclick:function(){moLon((i+1)%DS.length)}}),tai];
-    if(a.xoa)nuts.push(el('button',{class:'d',text:'🗑 Xóa',onclick:function(){
+    if(a.xoa&&!chiXem)nuts.push(el('button',{class:'d',text:'🗑 Xóa',onclick:function(){
       if(!confirm('Xóa ảnh này? Ảnh sẽ bị xóa khỏi Drive và không khôi phục được trên ứng dụng.'))return;
       call('ANH_XOA',{id:a.id}).then(function(r){if(r&&r.ok){delete ANH_NHO[a.id];nap()}else alert((r&&r.message)||'Không xóa được.')}).catch(function(e){alert(errMsg(e))});
     }}));
@@ -3156,13 +3157,12 @@ function oChonTep(){
   return {box:box,nutO:nutO,files:function(){return ds.slice()},xoaHet:function(){ds=[];ve()}};
 }
 /* nút "📎 Tệp (n)" ở danh sách nhật ký / lịch */
-function nutTep(x,choThem){
-  if(!coTep()||x.nghi)return null;
-  if(!x.soTep&&!choThem)return null;
-  return el('button',{class:'s',text:x.soTep?'📎 Tệp ('+x.soTep+')':'📎 Gắn tệp',onclick:function(){xemTep(x.ma,x.hd+' · '+fmtVN(x.ngay)+' · '+x.buoi,function(n){x.soTep=n})}});
+function nutTep(x){
+  if(!coTep()||x.nghi||!x.soTep)return null;   // danh sách / lịch: chỉ xem
+  return el('button',{class:'s',text:'📎 Tệp ('+x.soTep+')',onclick:function(){xemTep(x.ma,x.hd+' · '+fmtVN(x.ngay)+' · '+x.buoi,function(n){x.soTep=n},true)}});
 }
 /* màn danh sách tệp của một nhật ký: tải về (tự giải nén), xóa, thêm */
-function xemTep(ma,tieuDe,khiDoi){
+function xemTep(ma,tieuDe,khiDoi,chiXem){
   var ov=el('div',{class:'anhov'}),noi=el('div',{class:'anhnoi'}),cu=window.CUR_BACK;
   ov.appendChild(noi);document.body.appendChild(ov);document.body.style.overflow='hidden';
   function dong(){ov.remove();document.body.style.overflow='';if(typeof CUR_BACK!=='undefined'){CUR_BACK=cu}}
@@ -3177,7 +3177,7 @@ function xemTep(ma,tieuDe,khiDoi){
   function ve(R){
     noi.innerHTML='';
     var nuts=[];
-    if(R.them){
+    if(R.them&&!chiXem){
       var inp=el('input',{type:'file',multiple:'multiple'});inp.style.display='none';
       var them=el('button',{class:'p',text:'📎 Thêm tệp',onclick:function(){if(!navigator.onLine){alert('Cần có mạng để gửi tệp.');return}inp.click()}});
       inp.addEventListener('change',function(){
@@ -3191,7 +3191,7 @@ function xemTep(ma,tieuDe,khiDoi){
     }
     nuts.push(el('button',{class:'s',text:'Đóng',onclick:dong}));
     noi.appendChild(dau('Tệp đính kèm ('+R.ds.length+'/'+R.toiDa+')',nuts));
-    if(!R.ds.length){noi.appendChild(el('div',{class:'mut',style:'padding:16px',text:R.them?'Chưa có tệp. Bấm "📎 Thêm tệp" để chọn tệp (track tuần tra, biên bản scan…).':'Chưa có tệp nào.'}));return}
+    if(!R.ds.length){noi.appendChild(el('div',{class:'mut',style:'padding:16px',text:R.them&&!chiXem?'Chưa có tệp. Bấm "📎 Thêm tệp" để chọn tệp (track tuần tra, biên bản scan…).':'Chưa có tệp nào.'}));return}
     var box=el('div',{style:'padding:8px 12px 16px'});
     R.ds.forEach(function(a){
       var tt=el('div',{class:'mut',style:'font-size:12px'});
@@ -3205,7 +3205,7 @@ function xemTep(ma,tieuDe,khiDoi){
         }).catch(function(e){tai.disabled=false;tt.textContent='Lỗi: '+errMsg(e)});
       }});
       var bt=[tai];
-      if(a.xoa)bt.push(el('button',{class:'d',text:'🗑 Xóa',onclick:function(){
+      if(a.xoa&&!chiXem)bt.push(el('button',{class:'d',text:'🗑 Xóa',onclick:function(){
         if(!confirm('Xóa tệp "'+a.ten+'"? Tệp bị xóa khỏi Drive và không khôi phục được trên ứng dụng.'))return;
         call('TEP_XOA',{id:a.id}).then(function(r){if(r&&r.ok)nap();else alert((r&&r.message)||'Không xóa được.')}).catch(function(e){alert(errMsg(e))});
       }}));
