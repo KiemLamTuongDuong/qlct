@@ -15,14 +15,18 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--tx);font-size:17px;line-height:1.4}
 header{background:var(--g);color:#fff;padding:10px 12px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px}
-header .logo{height:clamp(46px,8vw,64px);width:auto;flex:none}
+header{--lh:clamp(46px,8vw,64px)}
+header .logo{height:var(--lh);width:auto;flex:none;justify-self:start}
 header .phai{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;gap:6px;justify-content:flex-end;align-items:center}
 /* logo thẳng mép trái khung nội dung trang chủ (main 820px, lề 14px) */
-header .dau{flex:1;min-width:0;max-width:796px;margin:0 auto;padding:0 2px;display:flex;align-items:center;justify-content:flex-start;gap:14px}
-header h1{margin:0;font-size:clamp(15px,4.6vw,30px);flex:0 1 auto;min-width:0;text-align:left;line-height:1.2;letter-spacing:.3px}
+header .dau{flex:1;min-width:0;max-width:796px;margin:0 auto;padding:0 2px;display:grid;grid-template-columns:calc(var(--lh)*1.3) minmax(0,1fr) calc(var(--lh)*1.3);align-items:center;gap:14px}
+header h1{margin:0;font-size:clamp(15px,4.6vw,30px);flex:1 1 auto;min-width:0;text-align:center;line-height:1.2;letter-spacing:.3px}
+header .dau::after{content:''}   /* cột trống bên phải, rộng bằng cột logo → chữ nằm giữa khung */
+@media (max-width:600px){header{--lh:40px}header .dau{gap:8px}header h1{font-size:max(12.5px,3.6vw)}header small{font-size:max(11.5px,3.2vw)}}
 header h1 #donvi{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header small{opacity:.9;display:block;font-weight:normal;font-size:clamp(12.5px,3.6vw,19px);letter-spacing:0;margin-top:2px}
-header .back{cursor:pointer;font-size:28px;padding:0 10px 0 2px;line-height:1}
+header .back{cursor:pointer;font-size:28px;padding:4px 10px 4px 2px;line-height:1;position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:1}
+@media (max-width:900px){header.coback .logo{visibility:hidden}}   /* màn hẹp: nút ← nằm vào chỗ logo, chữ vẫn giữa khung */
 main{max-width:820px;margin:0 auto;padding:14px}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
 .hello{font-size:21px;font-weight:bold;margin:0 0 8px}
@@ -311,7 +315,7 @@ function call(action,params,khongXepHang){
    Ghi/sửa/xóa thành công → xóa bản lưu của các màn hình xem. */
 var VIEW=0,LATEST={},PENDING=0;
 var GHI_XOA_HET={QT_SUA_NGUOI:1,QT_DOI_NAM:1,DUYET:1,GUI_YEU_CAU:1};
-var CHI_DOC={KHTT_BANG:1,BB_DS:1,BB_CAUHINH:1,BB_PL:1,ANH_DS:1,ANH_LAY:1,TEP_DS:1,TEP_LAY:1,PUSH_DANGKY:1,PUSH_HUY:1,PUSH_THU:1,ME:1,NK_CAUHINH:1,NV_CAUHINH:1,SLT_CAUHINH:1,NK_DS:1,NV_DS:1,SLT_DS:1,SLT_LAY:1,LICH_THANG:1,BC_TINH:1,CM_LAY:1,QT_CAUHINH:1,DS_YEU_CAU:1};
+var CHI_DOC={KHTT_BANG:1,BB_DS:1,BB_CAUHINH:1,BB_PL:1,NK_PL:1,ANH_DS:1,ANH_LAY:1,TEP_DS:1,TEP_LAY:1,PUSH_DANGKY:1,PUSH_HUY:1,PUSH_THU:1,ME:1,NK_CAUHINH:1,NV_CAUHINH:1,SLT_CAUHINH:1,NK_DS:1,NV_DS:1,SLT_DS:1,SLT_LAY:1,LICH_THANG:1,BC_TINH:1,CM_LAY:1,QT_CAUHINH:1,DS_YEU_CAU:1};
 function ckey(kind,action,params){return 'qlct_c:'+((phien()||{}).email||'')+':'+kind+':'+action+':'+JSON.stringify(params||{})}
 function cget(k){try{var o=JSON.parse(localStorage.getItem(k)||'null');if(o&&Date.now()-o.t<30*864e5)return o}catch(e){}return null}
 function cset(k,d){
@@ -675,7 +679,7 @@ function el(tag,attrs,children){
 }
 function show(nodes,back){
   var a=$('app');a.innerHTML='';a.className='';hideTip();VIEW++;nodes.forEach(function(n){if(n)a.appendChild(n)});apCoChu();
-  var b=$('back');b.style.display=back?'inline':'none';b.onclick=back||null;CUR_BACK=back||null;if(back){clearTimeout(HEN_CHAN);datChan()}window.scrollTo(0,0);
+  var b=$('back');b.style.display=back?'inline':'none';try{b.parentNode.classList.toggle('coback',!!back)}catch(e){}b.onclick=back||null;CUR_BACK=back||null;if(back){clearTimeout(HEN_CHAN);datChan()}window.scrollTo(0,0);
 }
 /* chú thích nổi cho biểu đồ (rê chuột hoặc chạm) */
 var TIP=null;
@@ -823,7 +827,7 @@ function home(){
   /* chức năng thử nghiệm: chỉ người được quản trị chọn (và quản trị) mới thấy */
   var RG=ME.rieng||{},thuNghiem=c.quanTri?'🧪 Chỉ hiện với người được chọn':'';
   var tilesRieng=[];
-  if(RG.BB)tilesRieng.push({ic:'📋',t:'Biên bản',s:thuNghiem||'Biên bản kiểm tra, bàn giao; phụ lục 3',fn:bbHome});
+  if(RG.BB)tilesRieng.push({ic:'📋',t:'Biên bản',s:thuNghiem||'Biên bản kiểm tra, bàn giao, họp dân',fn:bbHome});
   if(RG.BD)tilesRieng.push({ic:'🗺️',t:'Bản đồ',s:thuNghiem||'Xem bản đồ, vị trí, khoanh vùng',fn:bdHome});
   if(RG.VB)tilesRieng.push({ic:'⚖️',t:'Văn bản pháp luật',s:thuNghiem||'Luật, nghị định, thông tư – tra cứu nhanh',fn:vbHome});
   /* phân hệ bị quản trị khóa: người dùng không vào được; quản trị vẫn vào được và thấy dấu 🔒 */
@@ -1285,11 +1289,10 @@ function bbHome(tab){
   }).catch(function(e){show([msgCard('Lỗi: '+errMsg(e),true,[retry(function(){bbHome(tab)})])],boot)});
 }
 function bbRender(tab){
-  var t1=el('button',{class:tab==='bb'?'on':'',text:'Biên bản',onclick:function(){bbRender('bb')}});
-  var t2=el('button',{class:tab==='pl'?'on':'',text:'Phụ lục 3',onclick:function(){bbRender('pl')}});
+  /* 03/12/2026: Biểu 03 (phụ lục 3) chuyển sang Nhật ký > Danh sách (nkBieu03) */
   var body=el('div',{});
-  show([el('div',{class:'tabs'},[t1,t2]),body],boot);
-  if(tab==='pl')plView(body);else bbList(body);
+  show([body],boot);
+  bbList(body);
 }
 function bbList(body){
   var list=el('div',{},[el('p',{class:'mut',text:'Đang tải…'})]);
@@ -1544,40 +1547,21 @@ function bbXuat(f,sau){
     .catch(function(e){alert('Không tạo được file Word: '+errMsg(e))});
 }
 
-/* ---- Phụ lục 3 ---- */
-function plView(body){
-  var d=new Date(),th=d.getFullYear()+'-'+pad(d.getMonth()+1);
-  var thang=el('input',{type:'month',value:th}),chon={},msg=el('div',{});
-  chon[BBCFG.ten]=true;
-  var con=[el('p',{class:'hello',text:'Phụ lục 3 – Theo dõi, đánh giá công việc của công chức'}),
-    el('div',{class:'hint',text:'Tổng hợp từ nhật ký trong tháng: hoạt động lặp lại được gộp (số lượng = số lần ghi nhật ký, ngày hoàn thành = lần cuối); văn bản tham mưu và nhiệm vụ được giao mỗi việc một dòng (có ngày giao, hạn, văn bản). Hệ số quy đổi mặc định 5. Các cột số lượng giao, làm lại, chậm tiến độ… bạn tự bổ sung trong Excel.'}),
-    el('label',{class:'l',text:'Tháng'}),thang];
-  if(BBCFG.quanTri){
-    var pick=el('div',{class:'pick'});
-    (BBCFG.nguoi||[]).forEach(function(n){
-      var cb=el('input',{type:'checkbox'});cb.checked=!!chon[n.ten];
-      cb.onchange=function(){if(cb.checked)chon[n.ten]=true;else delete chon[n.ten]};
-      pick.appendChild(el('label',{},[cb,el('span',{text:n.ten+(n.ten===BBCFG.ten?' (tôi)':'')})]));
+/* ---- Biểu 03 (phụ lục 3 – theo dõi, đánh giá công việc của công chức): tổng hợp từ nhật ký tháng, xuất Excel ----
+   Mở từ Nhật ký > Danh sách. ds = danh sách họ tên (mỗi người một sheet); quản trị xuất được cho người khác. */
+function nkBieu03(thangVal,ds,nut,msg){
+  if(!thangVal){alert('Chọn tháng trước.');return}
+  if(!ds.length){alert('Chọn người cần xuất.');return}
+  nut.disabled=true;msg.innerHTML='';msg.appendChild(el('p',{class:'mut',text:'Đang tổng hợp Biểu 03…'}));
+  call('NK_PL',{thang:thangVal,nguoi:ds}).then(function(r){
+    if(!r||!r.ok)throw new Error((r&&r.message)||'Lỗi');
+    return PLX.tao(r.ds,r.thang).then(function(blob){
+      nut.disabled=false;msg.innerHTML='';
+      msg.appendChild(el('div',{class:'ok',text:'Biểu 03 – '+r.ds.map(function(x){return x.ten+': '+x.rows.length+' dòng'}).join(' · ')}));
+      var tm=r.thang.split('-');
+      chiaSeFile(blob,'Bieu03_'+(r.ds.length===1?khongDauTen(r.ds[0].ten)+'_':'')+'T'+tm[1]+'_'+tm[0]+'.xlsx','📊');
     });
-    chonCa(pick);
-    con.push(el('label',{class:'l',text:'Xuất cho (mỗi người một sheet)'}),pick);
-  }
-  var nut=el('button',{class:'p',style:'width:100%;margin-top:14px',text:'📥 Xuất phụ lục 3 (Excel)'});
-  nut.onclick=function(){
-    var ds=Object.keys(chon);if(!ds.length){alert('Chọn ít nhất một người.');return}
-    if(!thang.value){alert('Chọn tháng.');return}
-    nut.disabled=true;msg.innerHTML='';msg.appendChild(el('p',{class:'mut',text:'Đang tổng hợp…'}));
-    call('BB_PL',{thang:thang.value,nguoi:BBCFG.quanTri?ds:[BBCFG.ten]}).then(function(r){
-      if(!r||!r.ok)throw new Error((r&&r.message)||'Lỗi');
-      return PLX.tao(r.ds,r.thang).then(function(blob){
-        nut.disabled=false;msg.innerHTML='';
-        msg.appendChild(el('div',{class:'ok',text:r.ds.map(function(x){return x.ten+': '+x.rows.length+' dòng'}).join(' · ')}));
-        var tm=r.thang.split('-');
-        chiaSeFile(blob,'PL3_'+(r.ds.length===1?khongDauTen(r.ds[0].ten)+'_':'')+'T'+tm[1]+'_'+tm[0]+'.xlsx','📊');
-      });
-    }).catch(function(e){nut.disabled=false;msg.innerHTML='';msg.appendChild(el('div',{class:'err',text:errMsg(e)}))});
-  };
-  body.appendChild(el('div',{class:'card'},con.concat([nut,msg])));
+  }).catch(function(e){nut.disabled=false;msg.innerHTML='';msg.appendChild(el('div',{class:'err',text:errMsg(e)}))});
 }
 
 /* Bản đồ: mã nằm ở bando.js (nạp khi cần) – xem bản đồ nền theo xã, vị trí GPS, nhập track/vùng vi phạm, biên tập & in sơ đồ */
@@ -1919,7 +1903,14 @@ function nkList(body){
     if(tc&&!ng){alert('Đang xem tất cả cán bộ: hãy chọn một người ở ô "Lọc theo người" để xuất nhật ký của người đó.');return}
     nkXuatMau({thang:thang.value,tatCa:tc,nguoi:ng},tc?ng:CFG.ten);
   }});
-  ctr.push(el('p',{},[go,' ',xm,' ',xb]));
+  /* Biểu 03: người thường xuất của mình; quản trị xuất cho người đang lọc, hoặc tất cả cán bộ (mỗi người một sheet) */
+  var b3msg=el('div',{});
+  var b3=el('button',{class:'s',text:'📊 Biểu 03',onclick:function(){
+    var tc=tatCa?!!tatCa.value:false,ng=nguoi?nguoi.value:'',ds=[CFG.ten];
+    if(CFG.quanTri&&tc)ds=ng?[ng]:(CFG.tatCaNguoi||[]).map(function(n){return n.ten});
+    nkBieu03(thang.value,ds,b3,b3msg);
+  }});
+  ctr.push(el('p',{},[go,' ',xm,' ',b3,' ',xb]),b3msg);
   body.appendChild(el('div',{class:'card'},ctr));body.appendChild(list);
   function load(){
     list.innerHTML='';list.appendChild(msgCard('Đang tải…'));
