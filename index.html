@@ -17,7 +17,8 @@ body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:
 header{background:var(--g);color:#fff;padding:8px 12px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px}
 header .logo{height:46px;width:auto;flex:none}
 header .phai{min-width:34px;display:flex;gap:6px;justify-content:flex-end;align-items:center;flex:none}
-header h1{margin:0;font-size:clamp(12px,3.75vw,21px);flex:1;min-width:0;text-align:center;line-height:1.25}
+header .dau{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:10px}
+header h1{margin:0;font-size:clamp(12px,3.75vw,21px);flex:0 1 auto;min-width:0;text-align:left;line-height:1.25}
 header h1 #donvi{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header small{opacity:.9;display:block;font-weight:normal;font-size:clamp(12px,3.5vw,15px)}
 header .back{cursor:pointer;font-size:28px;padding:0 10px 0 2px;line-height:1}
@@ -215,7 +216,7 @@ table.tbl th{background:#e6f2ea}table.tbl td:first-child,table.tbl th:first-chil
 </style>
 </head>
 <body>
-<header><span class="back" id="back" style="display:none">&#8592;</span><img class="logo" src="logo.png" alt="Kiểm lâm"><h1><span id="donvi">HẠT KIỂM LÂM TƯƠNG DƯƠNG</span><small>Hệ thống quản lý công tác</small></h1><span class="phai"><span id="hc" class="hc" style="display:none"></span><span id="sync" class="sync" style="display:none" title="Đang cập nhật dữ liệu mới">⟳</span><span id="net" class="net" style="display:none">Mất mạng</span></span></header>
+<header><span class="back" id="back" style="display:none">&#8592;</span><div class="dau"><img class="logo" src="logo.png" alt="Kiểm lâm"><h1><span id="donvi">HẠT KIỂM LÂM TƯƠNG DƯƠNG</span><small>Hệ thống quản lý công tác</small></h1></div><span class="phai"><span id="hc" class="hc" style="display:none"></span><span id="sync" class="sync" style="display:none" title="Đang cập nhật dữ liệu mới">⟳</span><span id="net" class="net" style="display:none">Mất mạng</span></span></header>
 <main id="app"><div class="card">Đang tải…</div></main>
 <script>
 var $=function(id){return document.getElementById(id)};
