@@ -441,7 +441,7 @@ window.addEventListener('resize',sauCheDoMayTinh);window.addEventListener('orien
 document.addEventListener('DOMContentLoaded',sauCheDoMayTinh);setTimeout(sauCheDoMayTinh,0);
 
 /* ===== CỠ CHỮ (mỗi máy chọn riêng) ===== */
-var BAN_APP='1.0';
+var BAN_APP='1.1';
 var CO_CHU='1';try{CO_CHU=localStorage.getItem('qlct_cochu')||'1'}catch(e){}
 function apCoChu(){var a=$('app');if(a)a.style.zoom=CO_CHU==='1'?'':CO_CHU}
 function datCoChu(v){CO_CHU=v;try{localStorage.setItem('qlct_cochu',v)}catch(e){}apCoChu()}
@@ -1981,19 +1981,31 @@ function makePick(users,chosen,single,onchange){
 function nvForm(body,edit,tu){
   var nhan={},cung={};
   if(edit){nhan[edit.nhan]=true;edit.cung.forEach(function(n){cung[n]=true})}
-  var loai=el('select',{},[el('option',{value:'',text:'— Chọn loại —'})].concat(NVCFG.loai.map(function(x){return el('option',{value:x,text:x===NVCFG.loaiKh?x+' tháng sau':x})})));
+  var loai=el('select',{},[el('option',{value:'',text:'— Chọn loại —'})].concat(NVCFG.loai.map(function(x){return el('option',{value:x,text:x===NVCFG.loaiKh?'Đăng ký lịch tuần tra rừng':x})})));
   if(edit)loai.value=edit.loai;
   /* Kế hoạch tuần tra rừng: tháng, số đợt, tiểu khu, thời gian (không bắt buộc) – tên, số lượng, hạn do máy chủ tính */
-  var thSau=(function(){var p=NVCFG.homNay.split('-'),y=+p[0],m=+p[1]+1;if(m>12){m=1;y++}return y+'-'+('0'+m).slice(-2)})();
+  /* Tháng kế hoạch: mặc định tháng hiện tại, đổi bằng mũi tên ‹ › (không lùi về trước tháng hiện tại – máy chủ cũng chặn) */
+  var thNay=NVCFG.homNay.slice(0,7);
   var ek=edit&&edit.kh||null;
-  var khThang=el('input',{type:'month',value:ek?ek.thang:thSau,min:NVCFG.homNay.slice(0,7)});
+  var khThang=el('input',{type:'hidden',value:ek?ek.thang:thNay});
+  var thMin=ek&&ek.thang<thNay?ek.thang:thNay;
+  var khThNhan=el('b',{}),khThGhi=el('div',{class:'mut',style:'font-size:12px;text-align:center'});
+  function khDoiThang(d){var p=khThang.value.split('-'),y=+p[0],m=+p[1]+d;if(m<1){m=12;y--}if(m>12){m=1;y++}
+    var t=y+'-'+('0'+m).slice(-2);if(t<thMin)return;khThang.value=t;khGioiHan()}
+  var khLui=el('button',{class:'s',type:'button',text:'‹',title:'Tháng trước',onclick:function(){khDoiThang(-1)}});
+  var khToi=el('button',{class:'s',type:'button',text:'›',title:'Tháng sau',onclick:function(){khDoiThang(1)}});
+  var khThNav=el('div',{},[el('div',{class:'cbnav khthnav',style:'margin:0'},[khLui,khThNhan,khToi]),khThGhi,khThang]);
   var khDot=el('input',{type:'number',min:'1',value:edit&&ek?String(edit.sl||1):'1'});
   var khTk=el('input',{type:'text',placeholder:'Ví dụ: 595, 579, 557',value:ek?ek.tk.join(', '):''});
   var khTu=el('input',{type:'date',value:ek?ek.tu:''}),khDen=el('input',{type:'date',value:ek?ek.den:''});
   function khGioiHan(){var t=khThang.value;if(!/^\d{4}-\d{2}$/.test(t))return;var p=t.split('-'),cuoi=new Date(+p[0],+p[1],0).getDate();
+    khThNhan.textContent='Tháng '+(+p[1])+'/'+p[0];
+    var n=(+p[0]-+thNay.slice(0,4))*12+(+p[1]-+thNay.slice(5,7));
+    khThGhi.textContent=n===0?'(tháng này)':n===1?'(tháng sau)':n>1?'(sau '+n+' tháng)':'(tháng đã qua)';
+    khLui.disabled=t<=thMin;
     [khTu,khDen].forEach(function(x){x.min=t+'-01';x.max=t+'-'+cuoi;if(x.value&&x.value.slice(0,7)!==t)x.value=''})}
-  khThang.addEventListener('change',khGioiHan);khGioiHan();
-  var khBox=el('div',{},[hangO([{lb:['Tháng kế hoạch ',el('i',{text:'*'})],node:khThang,w:1.6},{lb:['Số đợt tuần tra ',el('i',{text:'*'})],node:khDot,w:1}]),
+  khGioiHan();
+  var khBox=el('div',{},[hangO([{lb:['Tháng kế hoạch ',el('i',{text:'*'})],node:khThNav,w:1.6},{lb:['Số đợt tuần tra ',el('i',{text:'*'})],node:khDot,w:1}]),
     el('label',{class:'l',text:'Tiểu khu đăng ký'}),khTk,el('div',{class:'hint',text:'Ghi số các tiểu khu, cách nhau bằng dấu phẩy.'}),
     el('label',{class:'l',text:'Thời gian thực hiện (không bắt buộc)'}),
     hangO([{lb:'Từ ngày',node:khTu},{lb:'Đến ngày',node:khDen}]),
