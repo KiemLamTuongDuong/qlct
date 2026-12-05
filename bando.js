@@ -456,6 +456,8 @@ function cuChi(cv,cb){
   cv.addEventListener('wheel',function(e){e.preventDefault();var p=vt(e);if(cb.cho&&!cb.cho(p[0],p[1]))return;var c=cb.bd?cb.bd(p[0],p[1]):null;
     cb.keo(c,0,0,Math.pow(1.0015,-e.deltaY),p);cb.xong&&cb.xong()},{passive:false});
 }
+/* hệ số phóng của phần tử (cỡ chữ A+/A++ dùng CSS zoom; điện thoại bật "trang web cho máy tính" phóng cả body): kích thước thật / kích thước CSS */
+function heZoom(e){try{var w=e.offsetWidth,r=e.getBoundingClientRect().width;return w&&r?r/w:1}catch(x){return 1}}
 function moiKhung(fn){var cho=false;return function(){if(cho)return;cho=true;requestAnimationFrame(function(){cho=false;fn()})}}
 
 /* ---------- 8. MÀN XEM BẢN ĐỒ ---------- */
@@ -466,7 +468,7 @@ function css(){if(CSS_DA)return;CSS_DA=true;var s=document.createElement('style'
   '.bdinfo{background:#fff;border-top:1px solid var(--line);padding:6px 10px;font-size:15px;line-height:1.35}.bdinfo b{color:var(--g)}.bdinfo .mut{font-size:13px}'+
   '.bdlop{padding:10px}.bdlop .ln{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}.bdlop .ln .tn{flex:1;min-width:0}'+
   '.bdlop .sw{width:26px;height:16px;border-radius:3px;flex:none;border:1px solid #999}.bdbt{max-width:900px;margin:0 auto;padding:10px}'+
-  '.bdtrang{display:block;width:100%;touch-action:none;box-shadow:0 1px 6px rgba(0,0,0,.25);background:#fff}'+
+  '.bdtrang{display:block;max-width:100%;touch-action:none;box-shadow:0 1px 6px rgba(0,0,0,.25);background:#fff}'+
   '.bdf label{display:block;margin:8px 0 2px;font-size:14px;color:var(--mut)}.bdf input[type=text],.bdf textarea,.bdf select{width:100%}'+
   '.bdf .ck{display:inline-flex;align-items:center;gap:6px;margin:4px 14px 4px 0;font-size:15px;color:var(--tx)}.bdf .hang{display:flex;gap:8px;flex-wrap:wrap}.bdf .hang>*{flex:1;min-width:120px}'+
   '@media(min-width:980px){.bdbt.rong{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,1fr);gap:16px;max-width:1300px}}';
@@ -499,7 +501,9 @@ function manXem(){
   $('app').className='bd';
   var V=S.xem;
   var dprNow=Math.min(window.devicePixelRatio||1,2.5);
-  var coKhung=function(){var r=cv.getBoundingClientRect(),h=Math.max(260,Math.round(window.innerHeight-r.top-110));cv.style.height=h+'px';cv.width=Math.round(r.width*dprNow);cv.height=Math.round(h*dprNow)};
+  /* khung bản đồ cao khoảng 55% màn hình (máy tính 75%) để còn chỗ vuốt trang xuống danh sách lớp; tính theo cỡ chữ (zoom) đang dùng */
+  var coKhung=function(){var z=heZoom(cv),r=cv.getBoundingClientRect(),vh=window.innerHeight,hp=Math.max(240,Math.round(vh*(window.innerWidth>=980?0.75:0.55)));
+    cv.style.height=Math.round(hp/z)+'px';cv.width=Math.round(r.width*dprNow);cv.height=Math.round(hp*dprNow)};
   coKhung();
   var vuaKhung=function(){var b=hopLop(S.lop)||(GOI?[GOI.g.bbox[0],GOI.g.bbox[1],GOI.g.bbox[2],GOI.g.bbox[3]]:null);if(!b){V={cx:500000,cy:2130000,s:0.02};return}
     V={cx:(b[0]+b[2])/2,cy:(b[1]+b[3])/2,s:Math.min(cv.width/Math.max(50,b[2]-b[0]),cv.height/Math.max(50,b[3]-b[1]))*0.88};ve();luuXem()};
@@ -854,9 +858,11 @@ function manBienTap(){
   var oCanh=el('div',{class:'warn',style:'display:none;margin:0 0 8px'}),khungTrang=el('div',{});khungTrang.appendChild(oCanh);khungTrang.appendChild(cv);
   show([el('div',{class:'bdbt rong'},[khungTrang,form])],function(){luu(1);manXem()});
   $('app').className='bd';
-  function coKhung(){var B=boCuc(bt),w=khungTrang.getBoundingClientRect().width||360;
-    var h=w*B.H/B.W,maxH=window.innerHeight*(window.innerWidth>=980?0.9:1.6);if(h>maxH){w=maxH*B.W/B.H;h=maxH}
-    cv.style.width=w+'px';cv.style.height=h+'px';cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);kTrang=cv.width/B.W}
+  /* trang A4 trên màn hình: rộng hết khung nhưng không cao quá 68% màn hình điện thoại (90% máy tính)
+     – còn chỗ trống để vuốt trang xuống phần biên tập (trong trang in, vuốt là kéo bản đồ). Kích thước CSS chia cho zoom cỡ chữ. */
+  function coKhung(){var B=boCuc(bt),z=heZoom(khungTrang),w=(khungTrang.getBoundingClientRect().width||360);
+    var h=w*B.H/B.W,maxH=window.innerHeight*(window.innerWidth>=980?0.9:0.68);if(h>maxH){w=maxH*B.W/B.H;h=maxH}
+    cv.style.width=Math.round(w/z)+'px';cv.style.height=Math.round(h/z)+'px';cv.style.margin='0 auto';cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);kTrang=cv.width/B.W}
   var nhanhCho=false;
   function ve(nhanh){var ctx=cv.getContext('2d');var B=veTrang(ctx,kTrang,{gps:1,dpr:dpr,nhanh:nhanh,cg:1});
     oTl.textContent='Tỷ lệ hiện tại 1:'+so(bt.N).replace(/ /g,'.')+(bt.tyLe?'':' (tự do)');
