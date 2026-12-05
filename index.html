@@ -1565,23 +1565,28 @@ function nkBieu03(thangVal,ds,nut,msg){
 }
 
 /* Bản đồ: mã nằm ở bando.js (nạp khi cần) – xem bản đồ nền theo xã, vị trí GPS, nhập track/vùng vi phạm, biên tập & in sơ đồ */
+/* Nạp mã chức năng (bando.js, vanban.js): có mạng thì tải thẳng bản mới nhất (?kt= – service worker để đi thẳng lên máy chủ)
+   rồi làm mới bản lưu cho lúc mất sóng; không có mạng / lỗi thì dùng bản đã lưu trên máy.
+   (Trước đây luôn dùng bản lưu trước → sửa bando.js trên GitHub phải mở app 2 lần mới có tác dụng.) */
+function napMaCn(ten,xong,loi){
+  var lan=function(src,cuoi){var s=document.createElement('script');s.src=src;
+    s.onload=function(){xong();if(!cuoi)try{fetch(ten,{cache:'no-cache'}).catch(function(){})}catch(e){}};
+    s.onerror=function(){s.remove();if(cuoi)loi();else lan(ten,true)};document.head.appendChild(s)};
+  if(navigator.onLine===false)lan(ten,true);else lan(ten+'?kt='+Date.now(),false);
+}
 function bdHome(){
   if(window.BD&&BD.mo)return BD.mo();
   show([msgCard('Đang mở bản đồ…')],boot);
-  var s=document.createElement('script');s.src='bando.js';
-  s.onload=function(){if(window.BD&&BD.mo)BD.mo();else show([msgCard('Không mở được chức năng bản đồ.',true,[retry(bdHome)])],boot)};
-  s.onerror=function(){s.remove();show([msgCard('Không tải được chức năng bản đồ (cần có mạng ở lần mở đầu tiên).',true,[retry(bdHome)])],boot)};
-  document.head.appendChild(s);
+  napMaCn('bando.js',function(){if(window.BD&&BD.mo)BD.mo();else show([msgCard('Không mở được chức năng bản đồ.',true,[retry(bdHome)])],boot)},
+    function(){show([msgCard('Không tải được chức năng bản đồ (cần có mạng ở lần mở đầu tiên).',true,[retry(bdHome)])],boot)});
 }
 
 /* Văn bản pháp luật: mã nằm ở vanban.js (nạp khi cần) – tra cứu Luật, Nghị định, Thông tư; dữ liệu ở thư mục vanban/ */
 function vbHome(){
   if(window.VB&&VB.mo)return VB.mo();
   show([msgCard('Đang mở văn bản pháp luật…')],boot);
-  var s=document.createElement('script');s.src='vanban.js';
-  s.onload=function(){if(window.VB&&VB.mo)VB.mo();else show([msgCard('Không mở được chức năng văn bản.',true,[retry(vbHome)])],boot)};
-  s.onerror=function(){s.remove();show([msgCard('Không tải được chức năng văn bản (cần có mạng ở lần mở đầu tiên).',true,[retry(vbHome)])],boot)};
-  document.head.appendChild(s);
+  napMaCn('vanban.js',function(){if(window.VB&&VB.mo)VB.mo();else show([msgCard('Không mở được chức năng văn bản.',true,[retry(vbHome)])],boot)},
+    function(){show([msgCard('Không tải được chức năng văn bản (cần có mạng ở lần mở đầu tiên).',true,[retry(vbHome)])],boot)});
 }
 
 /* ---------- duyệt người dùng ---------- */

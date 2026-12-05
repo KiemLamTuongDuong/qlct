@@ -8,6 +8,7 @@
 (function(){
 'use strict';
 var BD=window.BD={};
+BD.PHIEN='05/12/2026 (c)';   // hiện ở cuối màn bản đồ – để biết điện thoại đã nhận bản mới chưa
 
 /* ---------- 1. TỌA ĐỘ: WGS84 ↔ VN-2000 (TM múi 3°, k0 = 0,9999, 7 tham số theo QĐ 05/2007/QĐ-BTNMT) ---------- */
 var A=6378137,F=1/298.257223563,E2=F*(2-F),EP2=E2/(1-E2),K0=0.9999,FE=500000;
@@ -540,7 +541,7 @@ function manXem(){
     });
     if(S.lop.length>1)dsLop.appendChild(el('p',{},[el('span',{class:'link',text:'Xóa tất cả các lớp đã nhập',onclick:function(){if(confirm('Xóa tất cả '+S.lop.length+' lớp đã nhập?')){S.lop=[];S.chu=[];luu(1);ve();veDsLop()}}})]));
     dsLop.appendChild(el('div',{class:'gt',text:'Bản đồ nền'}));
-    dsLop.appendChild(el('div',{class:'hint',text:GOI?(GOI.g.ten+' – cập nhật '+fmtNgay(GOI.g.ngay)+', '+GOI.lo.length+' lô. Đã lưu trên máy, dùng được khi không có mạng.'):'Chưa có bản đồ nền. Quản trị xuất bằng QGIS (XuatGoiBanDo.py) rồi tải lên thư mục bando/ của ứng dụng.'}));
+    dsLop.appendChild(el('div',{class:'hint',text:(GOI?(GOI.g.ten+' – cập nhật '+fmtNgay(GOI.g.ngay)+', '+GOI.lo.length+' lô. Đã lưu trên máy, dùng được khi không có mạng.'):'Chưa có bản đồ nền. Quản trị xuất bằng QGIS (XuatGoiBanDo.py) rồi tải lên thư mục bando/ của ứng dụng.')+' · Mã bản đồ: '+BD.PHIEN}));
     if(GOI)dsLop.appendChild(el('p',{},[el('span',{class:'link',text:'⟳ Tải lại bản đồ nền từ máy chủ',onclick:function(){if(!navigator.onLine){alert('Cần có mạng.');return}
       show([msgCard('Đang tải lại…')],boot);taiDs().then(function(){return moGoi(S.goi,true)}).catch(function(e){alert(errMsg(e))}).then(manXem)}})]));
   }
