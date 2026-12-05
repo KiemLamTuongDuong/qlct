@@ -83,7 +83,7 @@ label.l i{color:var(--red);font-style:normal}
 .mut{color:var(--mut);font-size:15px}.err{color:var(--red)}
 .link{color:var(--g2);cursor:pointer;text-decoration:underline}
 .tabs{display:flex;gap:8px;margin-bottom:12px}
-.tabs button{flex:1}.tabs.t4 button{font-size:14px;padding:8px 4px}.tabs button.on{background:var(--g2);color:#fff;border-color:var(--g2)}
+.tabs button{flex:1}@media(max-width:600px){.ntds span{display:none}.ntds{font-size:20px;min-width:48px}}.tabs.t4 button{font-size:14px;padding:8px 4px}.tabs button.on{background:var(--g2);color:#fff;border-color:var(--g2)}
 .seg{display:flex;gap:6px}.seg label{flex:1;text-align:center;border:1px solid var(--line);border-radius:8px;padding:9px 4px;cursor:pointer;background:#fff}
 .seg input{display:none}.seg input:checked+span{font-weight:bold;color:#fff}
 .seg label.on{background:var(--sel);color:#fff;border-color:var(--sel)}
@@ -448,7 +448,7 @@ window.addEventListener('resize',sauCheDoMayTinh);window.addEventListener('orien
 document.addEventListener('DOMContentLoaded',sauCheDoMayTinh);setTimeout(sauCheDoMayTinh,0);
 
 /* ===== CỠ CHỮ (mỗi máy chọn riêng) ===== */
-var BAN_APP='1.9';
+var BAN_APP='2.0';
 var CO_CHU='1';try{CO_CHU=localStorage.getItem('qlct_cochu')||'1'}catch(e){}
 function apCoChu(){var a=$('app');if(a)a.style.zoom=CO_CHU==='1'?'':CO_CHU}
 function datCoChu(v){CO_CHU=v;try{localStorage.setItem('qlct_cochu',v)}catch(e){}apCoChu()}
@@ -1792,6 +1792,13 @@ function nkForm(body,edit,preset){
       xemAnh(edit.ma,edit.hd+' · '+fmtVN(edit.ngay)+' · '+edit.buoi,function(n){edit.soAnh=n;anhSync()})}})]));
   }
   hdSel.addEventListener('change',anhSync);
+  /* "Theo dõi biến động rừng": thông tin điểm như biểu giao (không bắt buộc) → điểm tự ghi gắn nhật ký (BDR_TU_GHI) */
+  var bdNk=!edit&&!NV?bdrONk(function(){return (ddXa.value||CFG.diaBan||(ME&&ME.user&&ME.user.diaBan)||'').replace(/^(Xã|Phường|Thị trấn)\s+/i,'')}):null,bdSua=el('div',{});
+  function bdSync(){var h=hdSel.value===''?null:CFG.hoatDong[+hdSel.value];if(bdNk)bdNk.node.style.display=laHdBdr(h)?'':'none';
+    bdSua.innerHTML='';
+    if(edit&&laHdBdr(h)&&navigator.onLine!==false)call('BDR_CUA_NK',{nk:edit.ma}).then(function(r){if(r&&r.ok&&r.ds.length)bdSua.appendChild(el('div',{class:'hint'},[el('b',{text:'📍 Điểm đã ghi kèm nhật ký: '}),
+      r.ds.map(function(d){return 'Điểm '+d.so+(d.xa?' xã '+d.xa:'')+(d.hienTrang?': '+d.hienTrang:'')}).join('; '),' (sửa kết quả điểm trên Bản đồ; xóa nhật ký thì xóa các điểm này)']))})}
+  hdSel.addEventListener('change',bdSync);
   /* gửi ảnh rồi tệp đính kèm sau khi lưu nhật ký */
   function guiKem(ma,offline,sau){guiAnh(ma,offline,function(){guiTep(ma,offline,sau)})}
   function guiTep(ma,offline,sau){
@@ -1849,6 +1856,9 @@ function nkForm(body,edit,preset){
     if(!(edit&&edit.khac===undefined&&!khacTa.value.trim()))p.khac=khacTa.value;   // bản lưu cũ chưa có thông tin này: không gửi để máy chủ giữ nguyên
     if(edit)p.ma=edit.ma;
     if(nhapSel)p.nhap=nhapSel.value;
+    var bd=bdNk&&laHdBdr(h)?bdNk.lay():{ds:[]};
+    if(bd.loi){msg.appendChild(el('div',{class:'bad',text:bd.loi}));bdNk.node.scrollIntoView({block:'center'});return}
+    if(bd.ds.length){var tt=bdNk.tomTat(bd.ds),n0=p.nd.trim();p.nd=(n0?n0+'\n':'')+tt;if(p.nd.length>500)p.nd=p.nd.slice(0,499)+'…'}   // nội dung nhật ký cũng ghi tóm tắt các điểm (xuất nhật ký, mất mạng vẫn còn)
     btn.disabled=true;btn.textContent='Đang lưu…';
     (NV?call('NV_XONG',{ma:NV.ma,nk:p}):call(edit?'NK_SUA':'NK_LUU',p)).then(function(r){
       btn.disabled=false;btn.textContent=LBL;
@@ -1859,6 +1869,9 @@ function nkForm(body,edit,preset){
           el('p',{},[el('button',{class:'s',text:'Ghi tiếp',onclick:function(){nkRender('ghi')}}),' ',el('button',{class:'s',text:'Xem danh sách',onclick:function(){nkRender('ds')}})])]));
         warnBox(msg,r.canhBao);
         guiKem(r.ma&&r.ma[0],r.offline);
+        if(bd.ds.length){if(r.offline||!r.ma||!r.ma[0])msg.appendChild(el('div',{class:'bad',text:'Thông tin điểm chỉ ghi trong nội dung nhật ký (đang mất mạng) – chưa hiện trên bản đồ.'}));
+          else call('BDR_TU_GHI',{nk:r.ma[0],ds:bd.ds}).then(function(x){msg.appendChild(el('div',{class:x&&x.ok?'ok':'bad',text:x&&x.ok?'Đã lưu '+x.soDiem+' điểm kiểm tra biến động rừng (hiện trên bản đồ nếu có tọa độ).':'Chưa lưu được thông tin điểm: '+((x&&x.message)||'lỗi')}))})
+            .catch(function(e){msg.appendChild(el('div',{class:'bad',text:'Chưa lưu được thông tin điểm: '+errMsg(e)}))})}
         window.scrollTo(0,document.body.scrollHeight);
       }else if(r&&r.loai==='TRUNG'){
         var kids=[el('b',{text:r.message})];
@@ -1879,9 +1892,9 @@ function nkForm(body,edit,preset){
     el('label',{class:'l'},[CFG.coDiaDiem?'Nội dung':'Nội dung / địa điểm']),nd,
     CFG.coDiaDiem?el('label',{class:'l',text:'Địa điểm'}):null,CFG.coDiaDiem?ddXa:null,CFG.coDiaDiem?el('div',{style:'height:6px'}):null,CFG.coDiaDiem?ddTxt:null,
     CFG.coDiaDiem?el('div',{class:'hint',text:'Báo cáo theo địa bàn tính theo xã chọn ở đây (ví dụ đi tuyên truyền ở xã khác địa bàn mình). Không chọn xã thì tính theo địa bàn của người nhập.'}):null,
-    fieldBox,kemBox,anhSua,tepSua
+    fieldBox,bdNk?bdNk.node:null,bdSua,kemBox,anhSua,tepSua
   ]),el('div',{class:'card'},[btn,btnChi?el('div',{style:'height:8px'}):null,btnChi,msg])].forEach(function(n){if(n)body.appendChild(n)});
-  anhSync();
+  anhSync();bdSync();
 }
 
 function laNghi(hd){var h=(CFG.hoatDong||[]).filter(function(x){return x.name===hd})[0];return h?!!h.nghi:/^nghỉ/i.test(String(hd||'').trim())}
@@ -2005,7 +2018,7 @@ function nvForm(body,edit,tu){
   if(edit){nhan[edit.nhan]=true;edit.cung.forEach(function(n){cung[n]=true})}
   var loai=el('select',{style:'flex:1 1 0;min-width:0'},[el('option',{value:'',text:'— Chọn loại —'})].concat(NVCFG.loai.filter(function(x){return !(x===NVCFG.loaiBdr&&(tu||edit))}).map(function(x){return el('option',{value:x,text:x===NVCFG.loaiKh?'Đăng ký lịch tuần tra rừng':x})})));
   /* nút "Thêm từ danh sách" ngay sau ô loại: nạp nhiều nhiệm vụ từ file Word/Excel (mọi người dùng) */
-  var loaiHang=el('div',{style:'display:flex;gap:8px;align-items:center'},[loai,edit?null:el('button',{class:'s',type:'button',style:'flex:0 0 auto;padding:8px 10px',text:'📋 Thêm từ danh sách',onclick:function(){nvNapMo(!!tu)}})]);
+  var loaiHang=el('div',{style:'display:flex;gap:8px;align-items:center'},[loai,edit?null:el('button',{class:'s ntds',type:'button',title:'Thêm từ danh sách (file Word/Excel)',style:'flex:0 0 auto;padding:8px 10px',onclick:function(){nvNapMo(!!tu)}},['📋',el('span',{text:' Thêm từ danh sách'})])]);
   var bdrW=!tu&&!edit&&NVCFG.loaiBdr?bdrGiaoBox():null,bdrBox=el('div',{},bdrW?[bdrW.node]:[]),nhanBox=el('div',{});
   if(edit)loai.value=edit.loai;
   /* Kế hoạch tuần tra rừng: tháng, số đợt, tiểu khu, thời gian (không bắt buộc) – tên, số lượng, hạn do máy chủ tính */
@@ -2075,7 +2088,7 @@ function nvForm(body,edit,tu){
     var ns=tu?[NVCFG.ten]:Object.keys(nhan),vb=loai.value===NVCFG.loaiVb,kh=!!NVCFG.loaiKh&&loai.value===NVCFG.loaiKh;
     var p={loai:loai.value,ten:ten.value,sl:vb?'':sl.value,han:han.value,nhan:ns,cung:ns.length===1?Object.keys(cung):[]};
     if(hdNk&&!kh)p.hdNk=hdNk.value;
-    if(tu||(edit&&edit.tuNhap)){p.nguoiGiao=nguoiGiao.value;p.giao=giao.value}
+    if(tu||(edit&&edit.tuNhap)){p.giao=giao.value}   // 05/12/2026: bỏ ô Người / cơ quan giao (không gửi → máy chủ giữ giá trị cũ khi sửa)
     if(kh){p.thang=khThang.value;p.dot=khDot.value;p.tk=khTk.value;p.tu=khTu.value;p.den=khDen.value;p.ten='';p.han='';
       if(!edit||!edit.tuNhap||edit.loai===NVCFG.loaiKh){delete p.giao;if(!edit||edit.loai===NVCFG.loaiKh)p.nguoiGiao=edit?edit.nguoiGiao:''}}
     if(edit)p.ma=edit.ma;
@@ -2091,7 +2104,7 @@ function nvForm(body,edit,tu){
   }
   tenBox.appendChild(tenLb);tenBox.appendChild(ten);
   var nodes=[el('label',{class:'l'},['Loại nhiệm vụ ',el('i',{text:'*'})]),loaiHang,bdrBox,tenBox,khBox,slBox,hdBox];
-  if(tu||(edit&&edit.tuNhap)){[el('label',{class:'l'},['Người / cơ quan giao ',el('i',{text:'*'})]),nguoiGiao,el('label',{class:'l',text:'Ngày được giao'}),giao].forEach(function(n){ngBox.appendChild(n)});nodes.push(ngBox)}
+  if(tu||(edit&&edit.tuNhap)){[el('label',{class:'l',text:'Ngày được giao'}),giao].forEach(function(n){ngBox.appendChild(n)});nodes.push(ngBox)}
   hanBox.appendChild(el('label',{class:'l'},['Hạn hoàn thành ',el('i',{text:'*'})]));hanBox.appendChild(han);nodes.push(hanBox);
   if(tu)nodes.push(el('div',{class:'hint',text:'Người nhận: chính bạn ('+NVCFG.ten+'). Chức năng này không giao việc cho người khác.'}),cungBox);
   else{[el('label',{class:'l'},[edit?'Người nhận ':'Người nhận (chọn một hoặc nhiều người) ',el('i',{text:'*'})]),
@@ -2180,7 +2193,7 @@ function nvList(body){
 /* ---------- NẠP NHIỆM VỤ TỪ DANH SÁCH WORD / EXCEL (05/12/2026, quyền riêng NVDS) ----------
    File đọc ngay trên máy (không gửi file lên máy chủ): .xlsx (ZIPR + XML), .docx (bảng đầu tiên có dòng tiêu đề đúng mẫu).
    Một mẫu chung cho cả "Giao việc" và "Thêm việc được giao"; phần hướng dẫn nằm ngay trong mẫu. */
-var NVDS_COT=[['tt','TT'],['ten','Nội dung nhiệm vụ (*)'],['loai','Loại nhiệm vụ'],['nhan','Người thực hiện'],['cung','Người phối hợp'],['han','Hạn hoàn thành (*)'],['sl','Số lượng'],['ngGiao','Người / cơ quan giao'],['giao','Ngày giao']];
+var NVDS_COT=[['tt','TT'],['ten','Nội dung nhiệm vụ (*)'],['loai','Loại nhiệm vụ'],['nhan','Người thực hiện'],['cung','Người phối hợp'],['han','Hạn hoàn thành (*)'],['sl','Số lượng'],['giao','Ngày giao']];
 var NVDS_HD=[
   '1. Mỗi dòng là một nhiệm vụ. Giữ nguyên dòng tiêu đề của bảng (tên các cột); có thể xóa phần hướng dẫn và 2 dòng "Ví dụ".',
   '2. Người thực hiện: ghi đủ họ và tên như danh sách cán bộ (sheet "Cán bộ"). Nhiều người cách nhau dấu chấm phẩy (;) → mỗi người nhận một nhiệm vụ riêng, hoàn thành riêng.',
@@ -2188,8 +2201,8 @@ var NVDS_HD=[
   '4. Người phối hợp: không bắt buộc, chỉ dùng khi dòng đó có một người thực hiện.',
   '5. Loại nhiệm vụ: Hồ sơ thanh toán / Tham mưu văn bản / Nhiệm vụ khác (để trống = Nhiệm vụ khác). Kế hoạch tuần tra rừng đăng ký trong ứng dụng.',
   '6. Hạn hoàn thành: ngày/tháng/năm, ví dụ 31/12/2026. Để trống thì dùng "Hạn chung" chọn trên ứng dụng. Số lượng: số nguyên, không bắt buộc.',
-  '7. Thêm việc mình được giao (Chi cục, lãnh đạo giao trực tiếp…): không cần cột Người thực hiện; ghi Người / cơ quan giao và Ngày giao (trống = ô chung trên ứng dụng).',
-  '8. Nạp: ứng dụng → Nhiệm vụ → "Nạp danh sách" → chọn file → kiểm tra từng dòng → bấm Giao / Thêm.'];
+  '7. Thêm việc mình được giao (Chi cục, lãnh đạo giao trực tiếp…): không cần cột Người thực hiện; Ngày giao trống = ô chung trên ứng dụng.',
+  '8. Nạp: ứng dụng → Nhiệm vụ → Giao việc (hoặc Thêm việc được giao) → nút 📋 cạnh ô Loại nhiệm vụ → chọn file → kiểm tra từng dòng → bấm Giao / Thêm.'];
 function nvdsBoDau(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D')}
 function nvdsChuan(s){return String(s==null?'':s).normalize('NFC').replace(/\s+/g,' ').trim()}
 function nvdsKey(s){return nvdsBoDau(nvdsChuan(s).toLowerCase())}
@@ -2313,7 +2326,7 @@ function nvdsKiem(x,tu,chung){
   var sl=nvdsChuan(x.sl);if(sl!==''&&!/^\d+$/.test(sl.replace(/[.,\s]/g,'')))loi.push('Số lượng "'+sl+'" phải là số nguyên');else p.sl=sl.replace(/[.,\s]/g,'');
   var khop=function(ten){var k=nvdsKhopTen(ten,ds);if(!k)return null;if(k.loi){loi.push(k.loi);return null}if(k.doan)ghi.push('"'+ten+'" → '+k.ten);return k.ten};
   if(tu){p.nhan=[NVCFG.ten];
-    p.nguoiGiao=x.ngGiao||chung.ngGiao||'';if(!p.nguoiGiao)loi.push('Thiếu người / cơ quan giao (ghi trong file hoặc ô chung)');
+    p.nguoiGiao=x.ngGiao||'';   // không bắt buộc (cột cũ trong file vẫn đọc nếu có)
     var gi=nvdsNgay(x.giao);if(gi===null)loi.push('Ngày giao "'+nvdsChuan(x.giao)+'" không đúng dạng');else{p.giao=gi||chung.giao||NVCFG.homNay;if(p.han&&p.giao>p.han)loi.push('Hạn hoàn thành trước ngày giao')}
   }else{
     var tn=nvdsTachTen(x.nhan);
@@ -2337,8 +2350,7 @@ function nvNap(body,tu){
   [oHan,oNhan,oNg,oGiao].forEach(function(o){o.addEventListener('change',kiem);o.addEventListener('input',kiem)});
   var chung=el('div',{},[el('div',{class:'gt',text:'Ô chung (dùng cho dòng để trống cột tương ứng)'}),
     hangO(tu?[{lb:'Hạn chung',node:oHan},{lb:'Ngày giao',node:oGiao}]:[{lb:'Hạn chung',node:oHan},{lb:'Người thực hiện chung',node:oNhan,w:1.6}])]);
-  if(tu){chung.appendChild(el('label',{class:'l',text:'Người / cơ quan giao chung'}));chung.appendChild(oNg);
-    chung.appendChild(el('div',{class:'hint',text:'Người nhận mọi nhiệm vụ là bạn ('+NVCFG.ten+'). Cột "Người thực hiện" trong file được bỏ qua.'}))}
+  if(tu){chung.appendChild(el('div',{class:'hint',text:'Người nhận mọi nhiệm vụ là bạn ('+NVCFG.ten+'). Cột "Người thực hiện" trong file được bỏ qua.'}))}
   var oFile=el('input',{type:'file',accept:'.xlsx,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document',style:'display:none',onchange:function(){
     var f=oFile.files[0];oFile.value='';if(!f)return;
     msg.innerHTML='';xem.innerHTML='';xem.appendChild(msgCard('Đang đọc '+f.name+'…'));
@@ -2363,7 +2375,7 @@ function nvNap(body,tu){
       xem.appendChild(el('div',{class:'item '+cls},[
         el('div',{class:'hd',text:(x.tt?x.tt+'. ':'')+(x.ten||'(chưa có nội dung)')}),
         el('div',{},[p.loai?el('span',{class:'chip',text:p.loai}):null,p.han?el('span',{class:'chip',text:'Hạn '+fmtVN(p.han)}):null,p.sl?el('span',{class:'chip',text:'SL '+p.sl}):null]),
-        tu?el('div',{class:'mut',text:'Người giao: '+(p.nguoiGiao||'—')+(p.giao?' · ngày '+fmtVN(p.giao):'')}):
+        tu?el('div',{class:'mut',text:'Ngày được giao: '+(p.giao?fmtVN(p.giao):'—')+(p.nguoiGiao?' · người giao: '+p.nguoiGiao:'')}):
           el('div',{class:'mut',text:'Người thực hiện: '+(p.nhan.length?p.nhan.join(', ')+(p.nhan.length>1?' (mỗi người 1 nhiệm vụ)':''):'—')}),
         p.cung.length?el('div',{class:'mut',text:'Phối hợp: '+p.cung.join(', ')}):null,
         k.loi.length?el('div',{class:'err',style:'font-size:14px',text:'✗ '+k.loi.join('; ')+' – dòng này sẽ không giao'}):null,
@@ -2438,9 +2450,9 @@ function mauDocx(o){
 }
 function NVDS_CAN_BO_VD(){var a=NVCFG.nguoi.filter(function(n){return n.ten!==NVCFG.ten});return {a:(a[0]||{ten:'Nguyễn Văn A'}).ten,b:(a[1]||{ten:'Trần Văn B'}).ten}}
 function nvdsMau(){var vd=NVDS_CAN_BO_VD();return {tenFile:'Mau_nap_nhiem_vu',sheet:'Nhiệm vụ',tieuDe:'DANH SÁCH NHIỆM VỤ',phuDe:'(Mẫu nạp vào Hệ thống quản lý công tác – mục Nhiệm vụ → nút "Thêm từ danh sách")',
-  cot:NVDS_COT,hd:NVDS_HD,cols:[6,44,18,28,24,13,9,22,12],wDocx:[550,3700,1500,2300,1900,1450,750,1700,1350],
-  vd:[['Ví dụ','Rà soát hồ sơ giao đất, giao rừng năm 2026','Nhiệm vụ khác',vd.a+'; '+vd.b,'','31/12/2026','','',''],
-      ['Ví dụ','Lập hồ sơ thanh toán chi trả DVMTR quý IV','Hồ sơ thanh toán',vd.a,vd.b,'20/12/2026','3','','']],
+  cot:NVDS_COT,hd:NVDS_HD,cols:[6,50,20,30,26,14,10,13],wDocx:[600,4300,1700,2600,2200,1500,900,1400],
+  vd:[['Ví dụ','Rà soát hồ sơ giao đất, giao rừng năm 2026','Nhiệm vụ khác',vd.a+'; '+vd.b,'','31/12/2026','',''],
+      ['Ví dụ','Lập hồ sơ thanh toán chi trả DVMTR quý IV','Hồ sơ thanh toán',vd.a,vd.b,'20/12/2026','3','']],
   dv:function(n1,n2,ncb){return [{ref:'C'+n1+':C'+n2,f:'"Hồ sơ thanh toán,Tham mưu văn bản,Nhiệm vụ khác"',chan:1},{ref:'D'+n1+':E'+n2,f:"'Cán bộ'!$A$2:$A$"+ncb,chan:0}]}}}
 function nvdsMauXlsx(){mauXlsx(nvdsMau())}
 function nvdsMauDocx(){mauDocx(nvdsMau())}
@@ -2540,40 +2552,93 @@ function bdrGiaoBox(){
       .then(function(b){DL=bdrTach(b);tenFile.textContent='📄 '+f.name+' – '+DL.length+' điểm';kiem()})
       .catch(function(e){DL=null;xem.innerHTML='';xem.appendChild(msgCard(errMsg(e),true))});
   }});
-  function kiem(){if(!DL)return;KQ=DL.map(function(x,i){return bdrKiem(x,oHan.value,i)});ve()}
+  /* nhập tay từng điểm (không cần file) – gộp chung với các điểm đọc từ file */
+  var TAY=[],tay=bdrOTay(function(x){var k=bdrKiem(x,oHan.value,TAY.length);if(k.loi.length){alert('Điểm chưa hợp lệ:\n• '+k.loi.join('\n• '));return false}TAY.push(x);kiem();return true});
+  function kiem(){var a=(DL||[]).concat(TAY);KQ=a.map(function(x,i){return bdrKiem(x,oHan.value,i)});ve()}
   function ve(){
-    xem.innerHTML='';if(!DL)return;
+    xem.innerHTML='';if(!DL&&!TAY.length)return;
     if(!KQ.length){xem.appendChild(msgCard('Bảng không có điểm nào.',true));return}
     var tot=KQ.filter(function(k){return !k.loi.length}),nhom={},thuTu=[];
     tot.forEach(function(k){if(!nhom[k.p.nguoi]){nhom[k.p.nguoi]=[];thuTu.push(k.p.nguoi)}nhom[k.p.nguoi].push(k)});
     xem.appendChild(el('p',{class:'mut',text:KQ.length+' điểm · '+tot.length+' hợp lệ → '+thuTu.length+' nhiệm vụ'+(KQ.length>tot.length?' · '+(KQ.length-tot.length)+' điểm lỗi (không giao)':'')}));
     thuTu.forEach(function(n){var a=nhom[n],xa=[];a.forEach(function(k){if(xa.indexOf(k.p.xa)<0)xa.push(k.p.xa)});
       xem.appendChild(el('div',{class:'item st-ok'},[el('div',{class:'hd',text:n+' – '+a.length+' điểm'}),el('div',{class:'mut',text:'Xã: '+xa.join(', ')}),
-        el('div',{class:'hint'},a.map(function(k){return el('div',{text:'• Điểm '+k.p.so+(bdrViTri(k.p)?' ('+bdrViTri(k.p)+')':'')+' · '+bdrToaDoChu(k.p)+' · hạn '+fmtVN(k.p.han)+(k.ghi.length?' · ℹ️ '+k.ghi.join('; '):'')})}))]))});
+        el('div',{class:'hint'},a.map(function(k){return el('div',{},['• Điểm '+k.p.so+(bdrViTri(k.p)?' ('+bdrViTri(k.p)+')':'')+' · '+bdrToaDoChu(k.p)+' · hạn '+fmtVN(k.p.han)+(k.ghi.length?' · ℹ️ '+k.ghi.join('; '):'')+(k.x.tay?' · ✍️ nhập tay ':''),
+          k.x.tay?el('span',{class:'link',text:'✕ bỏ',onclick:function(){TAY.splice(TAY.indexOf(k.x),1);kiem()}}):null])}))]))});
     KQ.filter(function(k){return k.loi.length}).forEach(function(k){
-      xem.appendChild(el('div',{class:'item st-bad'},[el('div',{class:'hd',text:'Dòng '+k.x.dong+': điểm '+(k.p.so||'')+(k.p.nguoi?' – '+k.p.nguoi:'')}),el('div',{class:'err',style:'font-size:14px',text:'✗ '+k.loi.join('; ')})]))});
+      xem.appendChild(el('div',{class:'item st-bad'},[el('div',{class:'hd',text:(k.x.tay?'Nhập tay':'Dòng '+k.x.dong)+': điểm '+(k.p.so||'')+(k.p.nguoi?' – '+k.p.nguoi:'')}),el('div',{class:'err',style:'font-size:14px',text:'✗ '+k.loi.join('; ')})]))});
   }
   var node=el('div',{},[el('div',{class:'hint',text:'Mỗi cán bộ nhận một nhiệm vụ gồm các điểm của mình (tự hoàn thành khi nhập đủ kết quả). Mỗi điểm hiện trên bản đồ (đỏ: chưa kiểm tra, xanh: đã kiểm tra).'}),
     el('label',{class:'l',text:'Tên đợt (không bắt buộc)'}),oDot,
     el('label',{class:'l',text:'Hạn chung (cho điểm không ghi hạn)'}),oHan,
     el('p',{},[el('button',{class:'s',type:'button',text:'📊 Mẫu Excel',onclick:function(){mauXlsx(bdrMau())}}),' ',el('button',{class:'s',type:'button',text:'📝 Mẫu Word',onclick:function(){mauDocx(bdrMau())}})]),
     el('details',{},[el('summary',{class:'link',text:'Cách ghi danh sách điểm'}),el('div',{class:'hint'},BDR_HD.map(function(t){return el('div',{style:'margin:3px 0',text:t})}))]),
-    el('p',{},[el('button',{class:'p',type:'button',text:'📂 Chọn file danh sách điểm (.xlsx, .docx)',onclick:function(){oFile.click()}})]),tenFile,oFile,xem]);
+    el('p',{},[el('button',{class:'p',type:'button',text:'📂 Chọn file danh sách điểm (.xlsx, .docx)',onclick:function(){oFile.click()}})]),tenFile,oFile,tay.node,xem]);
   function gui(btn,msg){
     var c=KQ.filter(function(k){return !k.loi.length});
-    if(!c.length){msg.appendChild(el('div',{class:'bad',text:DL?'Không có điểm hợp lệ để giao.':'Hãy chọn file danh sách điểm.'}));return}
+    if(!c.length){msg.appendChild(el('div',{class:'bad',text:DL||TAY.length?'Không có điểm hợp lệ để giao.':'Hãy chọn file danh sách điểm hoặc nhập tay điểm.'}));return}
     var soNv={};c.forEach(function(k){soNv[k.p.nguoi]=1});
     if(!confirm('Giao '+Object.keys(soNv).length+' nhiệm vụ kiểm tra biến động rừng ('+c.length+' điểm)?'))return;
     var cu=btn.textContent;btn.disabled=true;btn.textContent='Đang giao…';
     call('BDR_GIAO',{dot:oDot.value,han:oHan.value,ds:c.map(function(k){return k.p})}).then(function(r){
       btn.disabled=false;btn.textContent=cu;
-      if(r&&r.ok){DL=null;KQ=[];xem.innerHTML='';tenFile.textContent='';
+      if(r&&r.ok){DL=null;TAY=[];KQ=[];xem.innerHTML='';tenFile.textContent='';
         msg.appendChild(el('div',{class:'ok'},[el('b',{text:'Đã giao '+r.soNv+' nhiệm vụ ('+r.soDiem+' điểm).'}),el('p',{},[el('button',{class:'s',text:'Xem danh sách',onclick:function(){nvRender('ds')}})])]));return}
       if(r&&r.loi)r.loi.forEach(function(e){var k=c[e.dong];if(k)k.loi.push(e.loi)});ve();
       msg.appendChild(el('div',{class:'bad',text:(r&&r.message)||'Không giao được.'}));
     }).catch(function(e){btn.disabled=false;btn.textContent=cu;msg.appendChild(el('div',{class:'bad',text:errMsg(e)}))});
   }
   return {node:node,gui:gui};
+}
+/* khung nhập tay một điểm khi giao: người kiểm tra, xã, tọa độ (X, Y VN-2000 hoặc vĩ độ, kinh độ – tự nhận), số hiệu, TK, khoảnh, lô, DT, hạn, ghi chú.
+   them(x) trả true khi đã nhận điểm → xóa ô tọa độ, giữ người/xã để nhập tiếp */
+function bdrOTay(them){
+  var ng=el('select',{},[el('option',{value:'',text:'— Người kiểm tra —'})].concat(NVCFG.nguoi.map(function(n){return el('option',{value:n.ten,text:n.ten+(n.dia?' ('+n.dia+')':'')})})));
+  var o=function(ph,im){return el('input',{type:'text',placeholder:ph||'',inputmode:im||'text'})};
+  var xa=o('Tên xã'),so=o('Số hiệu'),t1=o('X hoặc vĩ độ','decimal'),t2=o('Y hoặc kinh độ','decimal'),tk=o(''),kh=o(''),lo=o(''),dt=o('ha','decimal'),han=el('input',{type:'date',min:NVCFG.homNay}),gc=o('Ghi chú (không bắt buộc)');
+  ng.onchange=function(){var n=NVCFG.nguoi.filter(function(x){return x.ten===ng.value})[0];if(n&&n.dia&&!xa.value)xa.value=n.dia.replace(/^Xã\s+/i,'')};
+  var nut=el('button',{class:'s',type:'button',text:'➕ Thêm điểm vào danh sách',onclick:function(){
+    var x={tay:1,dong:'',tt:'',so:so.value,nguoi:ng.value,xa:xa.value,x:t1.value,y:t2.value,lat:'',lon:'',tk:tk.value,kh:kh.value,lo:lo.value,dt:dt.value,han:han.value,gc:gc.value};
+    if(them(x)){[so,t1,t2,tk,kh,lo,dt,gc].forEach(function(i){i.value=''});var n=+String(x.so).replace(/\D/g,'');if(n)so.value=String(n+1);t1.focus()}}});
+  var node=el('details',{},[el('summary',{class:'link',text:'✍️ Nhập tay tọa độ điểm (không cần file)'}),el('div',{style:'margin-top:6px'},[ng,el('div',{style:'height:6px'}),
+    hangO([{lb:'Xã *',node:xa,w:1.4},{lb:'Số hiệu điểm',node:so,w:1}]),
+    hangO([{lb:'X / Vĩ độ *',node:t1},{lb:'Y / Kinh độ *',node:t2}]),
+    el('div',{class:'hint',text:'X, Y VN-2000 (mét, kinh tuyến trục 104°45\') hoặc vĩ độ, kinh độ (độ thập phân) – ứng dụng tự nhận.'}),
+    hangO([{lb:'Tiểu khu',node:tk},{lb:'Khoảnh',node:kh},{lb:'Lô',node:lo}]),
+    hangO([{lb:'DT nghi (ha)',node:dt},{lb:'Hạn (trống = hạn chung)',node:han,w:1.5}]),gc,el('p',{},[nut])])]);
+  return {node:node};
+}
+/* ô thông tin điểm trong form nhật ký "Theo dõi biến động rừng" (như biểu giao, không bắt buộc) – lưu thành điểm "tự ghi" gắn nhật ký */
+var BDR_HT_GY=['Còn rừng (không biến động)','Mất rừng','Rừng bị suy giảm (suy thoái)','Rừng trồng đã khai thác','Đất trống, chưa có rừng','Đã trồng lại rừng'];
+var BDR_NN_GY=['Không biến động','Khai thác gỗ trái phép','Phát rừng làm nương rẫy','Cháy rừng','Khai thác rừng trồng (hợp pháp)','Chuyển mục đích sử dụng rừng','Thiên tai, sạt lở đất','Sai lệch ảnh vệ tinh'];
+function laHdBdr(h){var n=String(h&&h.name||'').toLowerCase();return !!h&&!h.nghi&&(h.code==='BD'||(n.indexOf('biến động rừng')>=0&&n.indexOf('diễn biến')<0))}
+function bdrONk(xaMacDinh){
+  var ds=[],box=el('div',{}),list=el('div',{});
+  if(!document.getElementById('nkbdht')){document.body.appendChild(el('datalist',{id:'nkbdht'},BDR_HT_GY.map(function(x){return el('option',{value:x})})));document.body.appendChild(el('datalist',{id:'nkbdnn'},BDR_NN_GY.map(function(x){return el('option',{value:x})})))}
+  function khoi(){
+    var o=function(ph,im,li){var i=el('input',{type:'text',placeholder:ph||'',inputmode:im||'text'});if(li)i.setAttribute('list',li);return i};
+    var k={xa:o('Tên xã'),so:o(''),t1:o('X hoặc vĩ độ','decimal'),t2:o('Y hoặc kinh độ','decimal'),tk:o(''),kh:o(''),lo:o(''),ht:o('Chọn hoặc tự ghi','','nkbdht'),nn:o('Chọn hoặc tự ghi','','nkbdnn'),dt:o('ha','decimal')};
+    k.xa.value=xaMacDinh()||'';k.so.value=String(ds.length+1);
+    k.node=el('div',{class:'item',style:'border-left-color:#c0392b'},[el('div',{class:'top'},[el('b',{text:'📍 Điểm kiểm tra'}),el('span',{class:'link',text:'✕ Bỏ',onclick:function(){ds.splice(ds.indexOf(k),1);k.node.remove()}})]),
+      hangO([{lb:'Xã',node:k.xa,w:1.4},{lb:'Số hiệu',node:k.so}]),hangO([{lb:'X / Vĩ độ',node:k.t1},{lb:'Y / Kinh độ',node:k.t2}]),
+      hangO([{lb:'Tiểu khu',node:k.tk},{lb:'Khoảnh',node:k.kh},{lb:'Lô',node:k.lo}]),
+      hangO([{lb:'Hiện trạng',node:k.ht}]),hangO([{lb:'Nguyên nhân',node:k.nn}]),hangO([{lb:'Diện tích biến động (ha)',node:k.dt}])]);
+    ds.push(k);list.appendChild(k.node);
+  }
+  box.appendChild(el('label',{class:'l',text:'Thông tin điểm kiểm tra (không bắt buộc)'}));
+  box.appendChild(el('div',{class:'hint',text:'Ghi khi kiểm tra theo văn bản, chưa được giao trên ứng dụng. Có tọa độ thì điểm hiện trên bản đồ (màu xanh – đã kiểm tra).'}));
+  box.appendChild(list);box.appendChild(el('p',{},[el('button',{class:'s',type:'button',text:'➕ Thêm điểm',onclick:khoi})]));
+  return {node:box,
+    /* → {ds:[...], loi:''}; bỏ khối trống */
+    lay:function(){var out=[],loi=[];
+      ds.forEach(function(k,i){var v=function(x){return String(x.value).trim()};
+        var co=[k.t1,k.t2,k.tk,k.kh,k.lo,k.ht,k.nn,k.dt].some(function(x){return v(x)});if(!co)return;
+        var p={so:v(k.so),xa:v(k.xa),tk:v(k.tk),kh:v(k.kh),lo:v(k.lo),hienTrang:v(k.ht),nguyenNhan:v(k.nn),dtMat:''};
+        if(v(k.t1)||v(k.t2)){var td=bdrToaDo(v(k.t1),v(k.t2),'','');if(!td){loi.push('Điểm '+(p.so||i+1)+': tọa độ chưa đủ hoặc không hợp lệ');return}Object.keys(td).forEach(function(z){p[z]=td[z]})}
+        var d=bdrSo(v(k.dt));if(d!==''&&isNaN(d)){loi.push('Điểm '+(p.so||i+1)+': diện tích không phải số');return}p.dtMat=d;
+        out.push(p)});
+      return {ds:out,loi:loi.join('; ')}},
+    tomTat:function(a){return a.map(function(p){return 'Điểm '+p.so+(p.xa?' xã '+p.xa:'')+(bdrViTri(p)?' ('+bdrViTri(p)+')':'')+(p.x?' X='+p.x+' Y='+p.y:p.lat?' '+p.lat+', '+p.lon:'')+(p.hienTrang?': '+p.hienTrang:'')+(p.nguyenNhan?' – '+p.nguyenNhan:'')+(p.dtMat!==''?', '+String(p.dtMat).replace('.',',')+' ha':'')}).join('; ')}};
 }
 /* ---- danh sách điểm của một nhiệm vụ ---- */
 var BDRCFG={hienTrang:[],nguyenNhan:[],toiDaAnh:5};
