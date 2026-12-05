@@ -876,21 +876,24 @@ function manBienTap(){
   var HEN=0;function doi(boCucDoi){if(boCucDoi)coKhung();clearTimeout(HEN);HEN=setTimeout(function(){ve();luu()},60)}
   coKhung();ve();
   /* cử chỉ trong khung bản đồ; chạm/kéo chữ */
-  var keoChu=null;
+  var keoChu=null,dangKeo=false;
   var trongKhung=function(x,y){var B=boCuc(bt),t=B.trong;return x>=t.x*kTrang&&x<=(t.x+t.w)*kTrang&&y>=t.y*kTrang&&y<=(t.y+t.h)*kTrang};
   var chuTai=function(x,y){for(var i=S.chu.length-1;i>=0;i--){var b=S.chu[i]._bb;if(b&&x>=b[0]-6&&x<=b[2]+6&&y>=b[1]-6&&y<=b[3]+6)return S.chu[i]}return null};
   cuChi(cv,{cho:trongKhung,
     bd:function(x,y){keoChu=chuTai(x,y);return {cx:bt.cx,cy:bt.cy,N:bt.N,c:keoChu?{e:keoChu.e,n:keoChu.n}:null}},
-    keo:function(c,dx,dy,k,m){var s0=kTrang*1000/c.N;
+    keo:function(c,dx,dy,k,m){dangKeo=true;var s0=kTrang*1000/c.N;
       if(c.c&&keoChu){keoChu.e=c.c.e+dx/s0;keoChu.n=c.c.n-dy/s0;veNhanh();return}
       var B=boCuc(bt),t=B.trong,mx=(t.x+t.w/2)*kTrang,my=(t.y+t.h/2)*kTrang;
       var N=bt.tyLe?c.N:Math.max(500,Math.min(500000,c.N/k)),s=kTrang*1000/N;
       var wx=c.cx+(m[0]-mx)/s0,wy=c.cy-(m[1]-my)/s0;bt.N=N;bt.cx=wx-(m[0]+dx-mx)/s;bt.cy=wy+(m[1]+dy-my)/s;veNhanh()},
-    xong:function(){if(!bt.tyLe)bt.N=Math.max(500,Math.round(bt.N/100)*100);keoChu=null;ve();luu()},
+    xong:function(){dangKeo=false;if(!bt.tyLe)bt.N=Math.max(500,Math.round(bt.N/100)*100);keoChu=null;ve();luu()},
     cham:function(x,y){var c=chuTai(x,y);if(!c)return;var t=prompt('Sửa chữ (để trống để xóa):',c.t);if(t===null)return;
       if(!t.trim())S.chu.splice(S.chu.indexOf(c),1);else c.t=t;doi()}});
   window.addEventListener('resize',function rs(){if(!document.body.contains(cv)){window.removeEventListener('resize',rs);return}coKhung();ve()});
-  batGps(function(){if(!document.body.contains(cv))return false;veNhanh()});
+  /* vị trí GPS đổi → vẽ lại ĐẦY ĐỦ (lưới tọa độ, nhãn lô, chữ nền…), gom lại tối đa 1 lần/1,5 giây; đang kéo/chụm thì để lúc thả tay vẽ.
+     (Trước đây vẽ kiểu nhanh → mỗi lần GPS cập nhật nhãn lô, tọa độ khung, chữ địa hình bị mất.) */
+  var henGps=0;
+  batGps(function(){if(!document.body.contains(cv))return false;if(dangKeo||henGps)return;henGps=setTimeout(function(){henGps=0;if(!dangKeo&&document.body.contains(cv))ve()},1500)});
   function xuat(kieu,nut){
     var cu=nut.textContent;nut.disabled=true;nut.textContent='Đang tạo…';
     setTimeout(function(){
