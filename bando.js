@@ -8,7 +8,7 @@
 (function(){
 'use strict';
 var BD=window.BD={};
-BD.PHIEN='05/12/2026 (f)';   // hiện ở cuối màn bản đồ – để biết điện thoại đã nhận bản mới chưa
+BD.PHIEN='05/12/2026 (g)';   // hiện ở cuối màn bản đồ – để biết điện thoại đã nhận bản mới chưa
 
 /* ---------- 1. TỌA ĐỘ: WGS84 ↔ VN-2000 (TM múi 3°, k0 = 0,9999, 7 tham số theo QĐ 05/2007/QĐ-BTNMT) ---------- */
 var A=6378137,F=1/298.257223563,E2=F*(2-F),EP2=E2/(1-E2),K0=0.9999,FE=500000;
@@ -484,6 +484,9 @@ BD.mo=function(){
   show([msgCard('Đang mở bản đồ…')],boot);
   taiDs().catch(function(e){DS_GOI=[];return []}).then(function(ds){
     if(!S.goi&&ds.length)S.goi=ds[0].ma;
+    /* mở từ một điểm biến động rừng (index.html đặt window.BDR_TAM): chuyển bản đồ nền sang xã của điểm (nếu có gói) */
+    if(window.BDR_TAM&&ds.length){var k=xaKhoa(BDR_TAM.xa),nh=nhomGoi(ds),xs=Object.keys(nh).filter(function(x){return xaKhoa(x)===k})[0];
+      if(xs){var ma=(S.loaiXa||{})[xs],g=nh[xs].filter(function(x){return x.ma===ma})[0]||nh[xs][0];if(g.ma!==S.goi){S.goi=g.ma;S.xem=null}}}
     return moGoi(S.goi).catch(function(e){thongBao(errMsg(e),5000);return null});
   }).then(manXem);
 };
@@ -533,6 +536,7 @@ function manXem(){
   var ve=function(nhanh){var ctx=cv.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
     var lc=S.xemLo?(cham?loTai(cham.e,cham.n):GPS.e?loTai(GPS.e,GPS.n):null):null;
     veBanDo(ctx,{x:0,y:0,w:cv.width,h:cv.height,cx:V.cx,cy:V.cy,s:V.s},{mm:3.2*dprNow,dpr:dprNow,gps:1,cham:cham,sang:lc,nhanh:nhanh,chu:1,bt:{nhanTk:true,nhanKh:true,nhanDh:true,nhanLo:true}});
+    veDiemBdr(ctx,dprNow);
     veThuocManHinh(ctx,cv,V.s,dprNow);
     veInfo()};
   var veNhanh=moiKhung(function(){ve(true)});
@@ -548,6 +552,8 @@ function manXem(){
         el('div',{class:'mut',text:'WGS84: '+ll[0].toFixed(6)+', '+ll[1].toFixed(6)+(l2?' · TK '+l2.tt[0]+', khoảnh '+l2.tt[1]+', lô '+l2.tt[2]+(l2.tt[3]?' – '+l2.tt[3]:'')+(l2.tt[4]!=null?' ('+soVN(l2.tt[4],2)+' ha)':''):'')}))}
     if(S.xemLo){var lx=cham?loTai(cham.e,cham.n):GPS.e?loTai(GPS.e,GPS.n):null;
       kq.push(lx?bangLo(lx,cham?'Lô tại điểm chạm':'Lô đang đứng'):el('div',{class:'hint',text:'👁 Chạm vào lô trên bản đồ để xem thông tin.'}))}
+    if(BDRD&&BDRD.length){var chua=BDRD.filter(function(p){return !p.d.xong}).length;
+      kq.push(el('div',{},[el('b',{text:'📍 Biến động rừng: ',style:'color:#c00'}),BDRD.length+' điểm ('+chua+' chưa kiểm tra – đỏ, '+(BDRD.length-chua)+' đã kiểm tra – xanh). Chạm vào điểm để nhập/xem kết quả.']))}
     kq.push(el('div',{class:'mut',text:'VN-2000 múi 3°, KTT '+kttChu(ktt())+(GOI?' · '+GOI.g.ten:'')+' · Vị trí của bạn chỉ hiện trên màn hình, không đưa vào bản in.'}));
     info.innerHTML='';kq.forEach(function(x){info.appendChild(x)});
   }
@@ -573,11 +579,31 @@ function manXem(){
     keo:function(c,dx,dy,k,m){var s=c.s*k,wx=c.cx+(m[0]-cv.width/2)/c.s,wy=c.cy-(m[1]-cv.height/2)/c.s;
       V.s=Math.max(0.002,Math.min(50,s));V.cx=wx-(m[0]+dx-cv.width/2)/V.s;V.cy=wy+(m[1]+dy-cv.height/2)/V.s;veNhanh()},
     xong:function(){ve();luuXem()},
-    cham:function(x,y){cham={e:V.cx+(x-cv.width/2)/V.s,n:V.cy-(y-cv.height/2)/V.s};ve()}});
+    cham:function(x,y){var dg=diemBdrTai(x,y);if(dg){window.bdrMoDiem(dg.d.ma,function(){manXem()});return}
+      cham={e:V.cx+(x-cv.width/2)/V.s,n:V.cy-(y-cv.height/2)/V.s};ve()}});
   window.addEventListener('resize',function rs(){if(!document.body.contains(cv)){window.removeEventListener('resize',rs);return}coKhung();ve()});
   batGps(function(){if(!document.body.contains(cv))return false;ve()});
   BD._xemLai=function(){if(document.body.contains(cv)){veDsLop();ve()}};
   if(!V||!V.s)vuaKhung();
+  /* ---- điểm kiểm tra biến động rừng (index.html: window.bdrBanDoDiem lọc theo quyền / xã của bản đồ nền) ----
+     đỏ = chưa kiểm tra, xanh lá = đã kiểm tra; chỉ hiện trên màn hình, không đưa vào bản in */
+  var BDRD=[],tam=window.BDR_TAM;window.BDR_TAM=null;
+  function doiDiem(d){var p=null;
+    if(d.x!==''&&d.y!==''&&d.x!=null&&d.y!=null){p=[+d.y,+d.x];if(Math.abs(ktt()-104.75)>1e-6){var ll=v2w(+d.y,+d.x,104.75);p=w2v(ll[0],ll[1],ktt())}}
+    else if(d.lat!==''&&d.lon!==''&&d.lat!=null)p=w2v(+d.lat,+d.lon,ktt());
+    return p?{e:p[0],n:p[1],d:d}:null}
+  function veDiemBdr(ctx,k){(BDRD||[]).forEach(function(p){var x=cv.width/2+(p.e-V.cx)*V.s,y=cv.height/2-(p.n-V.cy)*V.s;if(x<-30||y<-30||x>cv.width+30||y>cv.height+30)return;
+    ctx.beginPath();ctx.arc(x,y,8*k,0,7);ctx.fillStyle=p.d.xong?'#1a9e3a':'#e00000';ctx.fill();ctx.lineWidth=2.5*k;ctx.strokeStyle='#fff';ctx.stroke();
+    ctx.font='bold '+(12*k)+'px Arial';ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=3*k;ctx.strokeText(p.d.so,x+10*k,y);ctx.fillStyle=p.d.xong?'#0e6b25':'#a00000';ctx.fillText(p.d.so,x+10*k,y)})}
+  function diemBdrTai(x,y){var tot=null,dm=22*dprNow;(BDRD||[]).forEach(function(p){var px=cv.width/2+(p.e-V.cx)*V.s,py=cv.height/2-(p.n-V.cy)*V.s,dd=Math.hypot(px-x,py-y);if(dd<dm){dm=dd;tot=p}});return tot}
+  BD._bdr=function(){return BDRD};
+  if(typeof window.bdrBanDoDiem==='function'){
+    var xaNen=GOI?(gHien?gHien._xa:tachTenGoi(GOI.g).xa):'';
+    window.bdrBanDoDiem(xaNen).then(function(ds){if(!document.body.contains(cv))return;
+      BDRD=(ds||[]).map(doiDiem).filter(Boolean);
+      if(tam){var t=doiDiem(tam);if(t){V={cx:t.e,cy:t.n,s:Math.max(V&&V.s||0,0.6)};luuXem()}}
+      ve()}).catch(function(){});
+  }
   veDsLop();ve();
 }
 /* thẻ thông tin lô: tiểu khu, khoảnh, lô, trạng thái, diện tích + các cột thêm của gói (cột trống / 0 không hiện) */
@@ -588,6 +614,9 @@ function bangLo(l,tieuDe){
   return el('div',{class:'bdlo'},[el('div',{class:'bdlot',text:'👁 '+tieuDe}),el('table',{},dong.filter(function(d){return d[1]!==''&&d[1]!=null}).map(function(d){
     return el('tr',{},[el('td',{text:d[0]}),el('td',{text:String(d[1])})])}))]);
 }
+/* khóa so sánh tên xã: bỏ dấu, chữ thường, bỏ chữ "xã/phường/thị trấn" đầu */
+function xaKhoa(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/^\s*(xa|phuong|thi tran)\s+/,'').replace(/\s+/g,' ').trim()}
+BD.xaKhoa=xaKhoa;
 /* tên gói "Xã Tương Dương – Thiết kế BVR" → {xa, loai}; gói mới ghi sẵn nhomXa / loaiBd (XuatGoiBanDo.py v3) */
 function tachTenGoi(g){var t=String(g.ten||g.ma||'').trim(),m=t.split(/\s+[–—-]\s+/);
   return {xa:(g.nhomXa||m[0]||t).trim(),loai:(g.loaiBd||(m.length>1?m.slice(1).join(' – '):'')).trim()}}

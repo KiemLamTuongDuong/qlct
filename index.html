@@ -448,7 +448,7 @@ window.addEventListener('resize',sauCheDoMayTinh);window.addEventListener('orien
 document.addEventListener('DOMContentLoaded',sauCheDoMayTinh);setTimeout(sauCheDoMayTinh,0);
 
 /* ===== CỠ CHỮ (mỗi máy chọn riêng) ===== */
-var BAN_APP='1.8';
+var BAN_APP='1.9';
 var CO_CHU='1';try{CO_CHU=localStorage.getItem('qlct_cochu')||'1'}catch(e){}
 function apCoChu(){var a=$('app');if(a)a.style.zoom=CO_CHU==='1'?'':CO_CHU}
 function datCoChu(v){CO_CHU=v;try{localStorage.setItem('qlct_cochu',v)}catch(e){}apCoChu()}
@@ -1967,10 +1967,9 @@ function nvRender(tab,edit){
   var tabs=[el('button',{class:tab==='ds'?'on':'',text:'Danh sách',onclick:function(){nvRender('ds')}})];
   if(NVCFG.giaoViec)tabs.push(el('button',{class:tab==='giao'?'on':'',text:edit&&tab==='giao'?'Sửa nhiệm vụ':'Giao việc',onclick:function(){nvRender('giao')}}));
   if(NVCFG.tuThem)tabs.push(el('button',{class:tab==='tu'?'on':'',text:edit&&tab==='tu'?'Sửa việc được giao':'Thêm việc được giao',onclick:function(){nvRender('tu')}}));
-  if(NVCFG.tuThem&&ME&&ME.rieng&&ME.rieng.NVDS)tabs.push(el('button',{class:tab==='nap'?'on':'',text:'Nạp danh sách',onclick:function(){nvRender('nap')}}));   // quyền riêng NVDS
   var body=el('div',{});
   show([el('div',{class:'tabs'+(tabs.length>3?' t4':'')},tabs),body],function(){boot()});
-  if(tab==='giao'||tab==='tu')nvForm(body,edit,tab==='tu');else if(tab==='nap')nvNap(body);else nvList(body);
+  if(tab==='giao'||tab==='tu')nvForm(body,edit,tab==='tu');else nvList(body);
 }
 /* Dòng "Chọn tất cả / Bỏ chọn" đầu khung chọn người (.pick): chỉ tác động các ô đang hiện, không bị khóa */
 function chonCa(box){
@@ -2004,7 +2003,10 @@ function makePick(users,chosen,single,onchange){
 function nvForm(body,edit,tu){
   var nhan={},cung={};
   if(edit){nhan[edit.nhan]=true;edit.cung.forEach(function(n){cung[n]=true})}
-  var loai=el('select',{},[el('option',{value:'',text:'— Chọn loại —'})].concat(NVCFG.loai.map(function(x){return el('option',{value:x,text:x===NVCFG.loaiKh?'Đăng ký lịch tuần tra rừng':x})})));
+  var loai=el('select',{style:'flex:1 1 0;min-width:0'},[el('option',{value:'',text:'— Chọn loại —'})].concat(NVCFG.loai.filter(function(x){return !(x===NVCFG.loaiBdr&&(tu||edit))}).map(function(x){return el('option',{value:x,text:x===NVCFG.loaiKh?'Đăng ký lịch tuần tra rừng':x})})));
+  /* nút "Thêm từ danh sách" ngay sau ô loại: nạp nhiều nhiệm vụ từ file Word/Excel (mọi người dùng) */
+  var loaiHang=el('div',{style:'display:flex;gap:8px;align-items:center'},[loai,edit?null:el('button',{class:'s',type:'button',style:'flex:0 0 auto;padding:8px 10px',text:'📋 Thêm từ danh sách',onclick:function(){nvNapMo(!!tu)}})]);
+  var bdrW=!tu&&!edit&&NVCFG.loaiBdr?bdrGiaoBox():null,bdrBox=el('div',{},bdrW?[bdrW.node]:[]),nhanBox=el('div',{});
   if(edit)loai.value=edit.loai;
   /* Kế hoạch tuần tra rừng: tháng, số đợt, tiểu khu, thời gian (không bắt buộc) – tên, số lượng, hạn do máy chủ tính */
   /* Tháng kế hoạch: mặc định tháng hiện tại, đổi bằng mũi tên ‹ › (không lùi về trước tháng hiện tại – máy chủ cũng chặn) */
@@ -2051,10 +2053,11 @@ function nvForm(body,edit,tu){
   var cungBox=el('div',{}),msg=el('div',{});
   var tenBox=el('div',{}),hanBox=el('div',{}),ngBox=el('div',{});
   function drawLoai(){
-    var vb=loai.value===NVCFG.loaiVb,kh=!!NVCFG.loaiKh&&loai.value===NVCFG.loaiKh;
-    khBox.style.display=kh?'':'none';[tenBox,hanBox,ngBox].forEach(function(b){b.style.display=kh?'none':''});
-    if(hdBox)hdBox.style.display=kh?'none':'';
-    slBox.style.display=vb||kh?'none':'';
+    var vb=loai.value===NVCFG.loaiVb,kh=!!NVCFG.loaiKh&&loai.value===NVCFG.loaiKh,bd=!!bdrW&&loai.value===NVCFG.loaiBdr;
+    khBox.style.display=kh?'':'none';[tenBox,hanBox,ngBox].forEach(function(b){b.style.display=kh||bd?'none':''});
+    if(hdBox)hdBox.style.display=kh||bd?'none':'';
+    bdrBox.style.display=bd?'':'none';nhanBox.style.display=bd?'none':'';
+    slBox.style.display=vb||kh||bd?'none':'';
     tenLb.firstChild.textContent=vb?'Nội dung / trích yếu văn bản ':'Tên hồ sơ / nhiệm vụ ';
     ten.placeholder=vb?'Nội dung / trích yếu văn bản cần tham mưu':'Tên hồ sơ / nhiệm vụ';
   }
@@ -2068,6 +2071,7 @@ function nvForm(body,edit,tu){
   var btn=el('button',{class:'p',text:lbl,onclick:save});
   function save(){
     msg.innerHTML='';
+    if(bdrW&&loai.value===NVCFG.loaiBdr){bdrW.gui(btn,msg);return}
     var ns=tu?[NVCFG.ten]:Object.keys(nhan),vb=loai.value===NVCFG.loaiVb,kh=!!NVCFG.loaiKh&&loai.value===NVCFG.loaiKh;
     var p={loai:loai.value,ten:ten.value,sl:vb?'':sl.value,han:han.value,nhan:ns,cung:ns.length===1?Object.keys(cung):[]};
     if(hdNk&&!kh)p.hdNk=hdNk.value;
@@ -2086,13 +2090,13 @@ function nvForm(body,edit,tu){
     }).catch(function(e){btn.disabled=false;btn.textContent=lbl;msg.appendChild(el('div',{class:'bad',text:errMsg(e)}))});
   }
   tenBox.appendChild(tenLb);tenBox.appendChild(ten);
-  var nodes=[el('label',{class:'l'},['Loại nhiệm vụ ',el('i',{text:'*'})]),loai,tenBox,khBox,slBox,hdBox];
+  var nodes=[el('label',{class:'l'},['Loại nhiệm vụ ',el('i',{text:'*'})]),loaiHang,bdrBox,tenBox,khBox,slBox,hdBox];
   if(tu||(edit&&edit.tuNhap)){[el('label',{class:'l'},['Người / cơ quan giao ',el('i',{text:'*'})]),nguoiGiao,el('label',{class:'l',text:'Ngày được giao'}),giao].forEach(function(n){ngBox.appendChild(n)});nodes.push(ngBox)}
   hanBox.appendChild(el('label',{class:'l'},['Hạn hoàn thành ',el('i',{text:'*'})]));hanBox.appendChild(han);nodes.push(hanBox);
   if(tu)nodes.push(el('div',{class:'hint',text:'Người nhận: chính bạn ('+NVCFG.ten+'). Chức năng này không giao việc cho người khác.'}),cungBox);
-  else nodes.push(el('label',{class:'l'},[edit?'Người nhận ':'Người nhận (chọn một hoặc nhiều người) ',el('i',{text:'*'})]),
+  else{[el('label',{class:'l'},[edit?'Người nhận ':'Người nhận (chọn một hoặc nhiều người) ',el('i',{text:'*'})]),
     el('div',{class:'hint',text:edit?'Chỉ chọn một người.':'Chọn 1 người: có thể thêm người phối hợp. Chọn nhiều người: mỗi người nhận một nhiệm vụ riêng, hoàn thành riêng.'}),
-    pn.search,pn.box,cungBox);
+    pn.search,pn.box,cungBox].forEach(function(n){nhanBox.appendChild(n)});nodes.push(nhanBox)}
   [el('div',{class:'card'},nodes),el('div',{class:'card'},[btn,msg])].forEach(function(n){body.appendChild(n)});
 }
 /* Báo hoàn thành: mở mẫu nhật ký điền sẵn từ nhiệm vụ */
@@ -2151,13 +2155,15 @@ function nvList(body){
           (e.vbSo||e.vbNgay)?el('div',{class:'mut',text:'Văn bản: '+(e.vbSo||'(chưa có số)')+(e.vbNgay?' ngày '+fmtVN(e.vbNgay):'')}):null,
           el('div',{class:'mut',text:'Hạn: '+fmtVN(e.han)+(e.sl!==''&&e.sl!==null?(e.kh?' · Số đợt: ':' · SL: ')+e.sl:'')+(e.xong?' · Hoàn thành: '+fmtVN(e.ngayxong):'')}),
           e.kh&&!e.xong&&e.tt==='Đang thực hiện'?el('div',{class:'hint',text:'Tự hoàn thành khi nhật ký tuần tra rừng đi đủ các tiểu khu và số đợt đã đăng ký.'}):null,
+          e.bdr?el('div',{},[el('span',{class:'chip '+(e.bdr.xong===e.bdr.tong?'st-ok':'st-doing'),text:'📍 '+e.bdr.xong+'/'+e.bdr.tong+' điểm đã kiểm tra'})]):null,
           el('div',{class:'mut',text:'Người nhận: '+e.nhan+(e.cung.length?' · Phối hợp: '+e.cung.join(', '):'')}),
           el('div',{class:'mut',text:'Giao ngày '+fmtVN(e.giao)+(e.nguoiGiao?' · người giao: '+e.nguoiGiao:'')})];
         var btns=[];
+        if(e.bdr)btns.push(el('button',{class:'p',text:'📍 Danh sách điểm ('+e.bdr.tong+')',onclick:function(){bdrDsView(e,function(){nvRender('ds')})}}));
         if(e.baoXong)btns.push(el('button',{class:'p',text:'Báo hoàn thành',onclick:function(){nvBaoXong(e)}}));
         if(e.sua)btns.push(el('button',{class:'s',text:'Sửa',onclick:function(){nvRender(e.tuNhap&&!NVCFG.giaoViec?'tu':'giao',e)}}));
-        if(e.sua)btns.push(el('button',{class:'d',text:'Xóa',onclick:function(){
-          if(!confirm('Xóa nhiệm vụ '+e.ma+'?'))return;
+        if(e.xoa===undefined?e.sua:e.xoa)btns.push(el('button',{class:'d',text:'Xóa',onclick:function(){
+          if(!confirm(e.bdr?'Xóa nhiệm vụ này và toàn bộ '+e.bdr.tong+' điểm (kể cả kết quả, ảnh)?':'Xóa nhiệm vụ này?'))return;
           call('NV_XOA',{ma:e.ma}).then(function(x){if(x&&x.ok)load();else alert((x&&x.message)||'Không xóa được.')}).catch(function(er){alert(errMsg(er))});
         }}));
         if(e.moLai)btns.push(el('button',{class:'s',text:'Mở lại',onclick:function(){
@@ -2275,14 +2281,14 @@ function nvdsDocDocx(fs){
     return {ten:'Bảng',rows:nvdsCon(tb,'tr').map(function(tr){return nvdsCon(tr,'tc').map(function(tc){
       return nvdsTheo(tc,'p').map(function(p){return nvdsTheo(p,'t').map(function(t){return t.textContent}).join('')}).join('\n').replace(/^\n+|\n+$/g,'')})})}});
 }
-function nvdsDocFile(file){
-  var ten=file.name.toLowerCase();
+function nvdsDocFile(file,tim,loiKhongThay){
+  var ten=file.name.toLowerCase();tim=tim||nvdsTimDau;
   if(/\.(xls|doc)$/.test(ten))return Promise.reject(new Error('File '+file.name+' là định dạng cũ. Mở bằng Excel/Word rồi "Lưu thành" .xlsx / .docx (hoặc dùng mẫu của ứng dụng).'));
   if(!/\.(xlsx|docx)$/.test(ten))return Promise.reject(new Error('Chỉ đọc được file Excel (.xlsx) hoặc Word (.docx).'));
   return file.arrayBuffer().then(function(b){return ZIPR.doc2(b)}).then(function(fs){
     var bangs=/\.xlsx$/.test(ten)?nvdsDocXlsx(fs):nvdsDocDocx(fs);
-    for(var i=0;i<bangs.length;i++){var d=nvdsTimDau(bangs[i].rows);if(d)return {rows:bangs[i].rows,cot:d.cot,dau:d.dau,ten:bangs[i].ten}}
-    throw new Error('Không tìm thấy bảng nhiệm vụ trong file. Bảng phải có dòng tiêu đề gồm cột "Nội dung nhiệm vụ" và "Người thực hiện" (hoặc "Hạn hoàn thành") – hãy dùng mẫu của ứng dụng.');
+    for(var i=0;i<bangs.length;i++){var d=tim(bangs[i].rows);if(d)return {rows:bangs[i].rows,cot:d.cot,dau:d.dau,ten:bangs[i].ten}}
+    throw new Error(loiKhongThay||'Không tìm thấy bảng nhiệm vụ trong file. Bảng phải có dòng tiêu đề gồm cột "Nội dung nhiệm vụ" và "Người thực hiện" (hoặc "Hạn hoàn thành") – hãy dùng mẫu của ứng dụng.');
   });
 }
 /* bảng → các dòng nhiệm vụ thô (bỏ dòng trống, dòng "Ví dụ") */
@@ -2321,32 +2327,26 @@ function nvdsKiem(x,tu,chung){
   if(!tu&&x.ngGiao)ghi.push('cột Người giao bỏ qua (người giao là bạn)');
   return {p:p,loi:loi,ghi:ghi};
 }
-/* ---- màn hình ---- */
-function nvNap(body){
-  var tu=!NVCFG.giaoViec,DL=null,KQ=[],msg=el('div',{}),xem=el('div',{}),tenFile=el('div',{class:'hint'});
-  var cheDo=null;
-  if(NVCFG.giaoViec){
-    cheDo=el('select',{},[el('option',{value:'giao',text:'Giao việc cho cán bộ'}),el('option',{value:'tu',text:'Thêm việc tôi được giao (người nhận là tôi)'})]);
-    cheDo.onchange=function(){tu=cheDo.value==='tu';veChung();kiem()};
-  }
+/* ---- màn hình nạp danh sách (mở bằng nút "📋 Thêm từ danh sách" cạnh ô Loại nhiệm vụ) ----
+   tu = false: Giao việc cho cán bộ; tu = true: Thêm việc mình được giao (người nhận là mình) */
+function nvNapMo(tu){var body=el('div',{});show([body],function(){nvRender(tu?'tu':'giao')});nvNap(body,tu)}
+function nvNap(body,tu){
+  var DL=null,KQ=[],msg=el('div',{}),xem=el('div',{}),tenFile=el('div',{class:'hint'});
   var oHan=el('input',{type:'date',min:NVCFG.homNay}),oNhan=el('select',{},[el('option',{value:'',text:'— Không (ghi trong file) —'})].concat(NVCFG.nguoi.map(function(n){return el('option',{value:n.ten,text:n.ten+(n.dia?' ('+n.dia+')':'')})})));
   var oNg=el('input',{type:'text',placeholder:'Ví dụ: Chi cục Kiểm lâm, Hạt trưởng…'}),oGiao=el('input',{type:'date',value:NVCFG.homNay});
   [oHan,oNhan,oNg,oGiao].forEach(function(o){o.addEventListener('change',kiem);o.addEventListener('input',kiem)});
-  var chung=el('div',{});
-  function veChung(){chung.innerHTML='';
-    chung.appendChild(el('div',{class:'gt',text:'Ô chung (dùng cho dòng để trống cột tương ứng)'}));
-    chung.appendChild(hangO(tu?[{lb:'Hạn chung',node:oHan},{lb:'Ngày giao',node:oGiao}]:[{lb:'Hạn chung',node:oHan},{lb:'Người thực hiện chung',node:oNhan,w:1.6}]));
-    if(tu){chung.appendChild(el('label',{class:'l',text:'Người / cơ quan giao chung'}));chung.appendChild(oNg);
-      chung.appendChild(el('div',{class:'hint',text:'Người nhận mọi nhiệm vụ là bạn ('+NVCFG.ten+'). Cột "Người thực hiện" trong file được bỏ qua.'}))}
-  }
-  veChung();
+  var chung=el('div',{},[el('div',{class:'gt',text:'Ô chung (dùng cho dòng để trống cột tương ứng)'}),
+    hangO(tu?[{lb:'Hạn chung',node:oHan},{lb:'Ngày giao',node:oGiao}]:[{lb:'Hạn chung',node:oHan},{lb:'Người thực hiện chung',node:oNhan,w:1.6}])]);
+  if(tu){chung.appendChild(el('label',{class:'l',text:'Người / cơ quan giao chung'}));chung.appendChild(oNg);
+    chung.appendChild(el('div',{class:'hint',text:'Người nhận mọi nhiệm vụ là bạn ('+NVCFG.ten+'). Cột "Người thực hiện" trong file được bỏ qua.'}))}
   var oFile=el('input',{type:'file',accept:'.xlsx,.docx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document',style:'display:none',onchange:function(){
     var f=oFile.files[0];oFile.value='';if(!f)return;
     msg.innerHTML='';xem.innerHTML='';xem.appendChild(msgCard('Đang đọc '+f.name+'…'));
     nvdsDocFile(f).then(function(b){DL=nvdsTach(b);tenFile.textContent='📄 '+f.name+' – '+DL.length+' dòng (bảng '+(b.ten||'')+', tiêu đề ở dòng '+(b.dau+1)+')';kiem()})
       .catch(function(e){DL=null;xem.innerHTML='';xem.appendChild(msgCard(errMsg(e),true))});
   }});
-  var nutGui=el('button',{class:'p',text:'Giao nhiệm vụ',onclick:gui});nutGui.disabled=true;
+  var nutGui=el('button',{class:'p',text:tu?'Thêm nhiệm vụ':'Giao nhiệm vụ',onclick:gui});nutGui.disabled=true;
+  var capNhatNut=function(){};
   function kiem(){
     if(!DL)return;
     var c={han:oHan.value,nhan:oNhan.value,ngGiao:nvdsChuan(oNg.value),giao:oGiao.value};
@@ -2358,31 +2358,28 @@ function nvNap(body){
     if(!DL)return;
     if(!KQ.length){xem.appendChild(msgCard('Bảng không có dòng nhiệm vụ nào (đã bỏ các dòng "Ví dụ" và dòng trống).',true));capNhatNut();return}
     var tom=el('p',{class:'mut'});xem.appendChild(tom);
-    KQ.forEach(function(k,i){
-      var x=k.x,ck=el('input',{type:'checkbox',style:'width:20px;height:20px;flex:0 0 auto;margin-top:2px'});ck.checked=k.chon;ck.disabled=!!k.loi.length;
-      ck.onchange=function(){k.chon=ck.checked;capNhatNut()};
-      var p=k.p,cls=k.loi.length?'st-bad':'st-ok';
-      xem.appendChild(el('div',{class:'item '+cls},[el('label',{style:'display:flex;gap:10px;align-items:flex-start;cursor:pointer'},[ck,el('div',{style:'flex:1;min-width:0'},[
+    KQ.forEach(function(k){
+      var x=k.x,p=k.p,cls=k.loi.length?'st-bad':'st-ok';
+      xem.appendChild(el('div',{class:'item '+cls},[
         el('div',{class:'hd',text:(x.tt?x.tt+'. ':'')+(x.ten||'(chưa có nội dung)')}),
         el('div',{},[p.loai?el('span',{class:'chip',text:p.loai}):null,p.han?el('span',{class:'chip',text:'Hạn '+fmtVN(p.han)}):null,p.sl?el('span',{class:'chip',text:'SL '+p.sl}):null]),
         tu?el('div',{class:'mut',text:'Người giao: '+(p.nguoiGiao||'—')+(p.giao?' · ngày '+fmtVN(p.giao):'')}):
           el('div',{class:'mut',text:'Người thực hiện: '+(p.nhan.length?p.nhan.join(', ')+(p.nhan.length>1?' (mỗi người 1 nhiệm vụ)':''):'—')}),
         p.cung.length?el('div',{class:'mut',text:'Phối hợp: '+p.cung.join(', ')}):null,
-        k.loi.length?el('div',{class:'err',style:'font-size:14px',text:'✗ '+k.loi.join('; ')}):null,
+        k.loi.length?el('div',{class:'err',style:'font-size:14px',text:'✗ '+k.loi.join('; ')+' – dòng này sẽ không giao'}):null,
         k.ghi.length?el('div',{class:'hint',text:'ℹ️ '+k.ghi.join('; ')}):null,
-        el('div',{class:'hint',style:'font-size:12px',text:'Dòng '+x.so+' trong file'})])])]));
+        el('div',{class:'hint',style:'font-size:12px',text:'Dòng '+x.so+' trong file'})]));
     });
-    function capNhatTom(){var c=KQ.filter(function(k){return k.chon}),soNv=0;c.forEach(function(k){soNv+=k.p.nhan.length});
-      var sl=KQ.filter(function(k){return k.loi.length}).length;
-      tom.textContent=KQ.length+' dòng · '+(KQ.length-sl)+' hợp lệ'+(sl?' · '+sl+' dòng lỗi (sửa file rồi chọn lại, hoặc bỏ qua)':'')+' · đã chọn '+c.length+' dòng = '+soNv+' nhiệm vụ';return soNv}
-    capNhatNut=function(){var n=capNhatTom();nutGui.disabled=!n;nutGui.textContent=(tu?'Thêm ':'Giao ')+n+' nhiệm vụ'};
+    capNhatNut=function(){var c=KQ.filter(function(k){return k.chon&&!k.loi.length}),soNv=0;c.forEach(function(k){soNv+=k.p.nhan.length});
+      var sl=KQ.length-c.length;
+      tom.textContent=KQ.length+' dòng · '+c.length+' hợp lệ = '+soNv+' nhiệm vụ'+(sl?' · '+sl+' dòng lỗi (sửa file rồi chọn lại, hoặc bỏ qua)':'');
+      nutGui.disabled=!soNv;nutGui.textContent=(tu?'Thêm ':'Giao ')+soNv+' nhiệm vụ'};
     capNhatNut();
   }
-  var capNhatNut=function(){};
   function gui(){
     var c=KQ.filter(function(k){return k.chon&&!k.loi.length});if(!c.length)return;
     var soNv=0;c.forEach(function(k){soNv+=k.p.nhan.length});
-    if(!confirm((tu?'Thêm ':'Giao ')+soNv+' nhiệm vụ từ '+c.length+' dòng đã chọn?'))return;
+    if(!confirm((tu?'Thêm ':'Giao ')+soNv+' nhiệm vụ từ '+c.length+' dòng hợp lệ?'))return;
     msg.innerHTML='';nutGui.disabled=true;var cu=nutGui.textContent;nutGui.textContent='Đang gửi…';
     call('NV_GIAO_DS',{tu:tu,ds:c.map(function(k){return k.p})}).then(function(r){
       nutGui.textContent=cu;
@@ -2394,51 +2391,42 @@ function nvNap(body){
       msg.appendChild(el('div',{class:'bad',text:(r&&r.message)||'Không gửi được.'}));
     }).catch(function(e){nutGui.disabled=false;nutGui.textContent=cu;msg.appendChild(el('div',{class:'bad',text:errMsg(e)}))});
   }
-  var nutMau=[el('button',{class:'s',text:'📊 Mẫu Excel',onclick:function(){nvdsMauXlsx()}}),' ',el('button',{class:'s',text:'📝 Mẫu Word',onclick:function(){nvdsMauDocx()}})];
   var hd=el('details',{},[el('summary',{class:'link',text:'Cách ghi danh sách'}),el('div',{class:'hint'},NVDS_HD.map(function(t){return el('div',{style:'margin:3px 0',text:t})}))]);
-  [el('div',{class:'card'},[el('div',{class:'gt',text:'📋 Nạp nhiệm vụ từ danh sách Word / Excel'}),
-    el('div',{class:'hint',text:'Giao một lúc nhiều việc cho nhiều người, hoặc một người nhiều việc. Tải mẫu, điền rồi chọn file. File chỉ đọc trên máy, không gửi lên máy chủ.'}),
-    el('p',{},nutMau),hd,
-    cheDo?el('label',{class:'l',text:'Chế độ'}):null,cheDo,chung,
+  [el('div',{class:'card'},[el('div',{class:'gt',text:tu?'📋 Thêm việc được giao từ danh sách':'📋 Giao việc từ danh sách'}),
+    el('div',{class:'hint',text:tu?'Thêm một lúc nhiều việc bạn được giao (Chi cục, lãnh đạo giao trực tiếp…). Tải mẫu, điền rồi chọn file.':'Giao một lúc nhiều việc cho nhiều người, hoặc một người nhiều việc. Tải mẫu, điền rồi chọn file.'}),
+    el('p',{},[el('button',{class:'s',text:'📊 Mẫu Excel',onclick:nvdsMauXlsx}),' ',el('button',{class:'s',text:'📝 Mẫu Word',onclick:nvdsMauDocx})]),hd,chung,
     el('p',{},[el('button',{class:'p',text:'📂 Chọn file danh sách (.xlsx, .docx)',onclick:function(){oFile.click()}})]),tenFile,oFile]),
-   xem,el('div',{class:'card'},[nutGui,msg])].forEach(function(n){if(n)body.appendChild(n)});
+   xem,el('div',{class:'card'},[nutGui,msg])].forEach(function(n){body.appendChild(n)});
 }
-/* ---- mẫu Excel / Word (tạo trên máy) ---- */
-function nvdsMauXlsx(){
-  var rows=[],merges=[],ht=[],nc=NVDS_COT.length,last=XL.cot(nc-1);
-  xlDau(rows,merges,nc,'DANH SÁCH NHIỆM VỤ','(Mẫu nạp vào Hệ thống quản lý công tác – mục Nhiệm vụ → Nạp danh sách)');
+/* ---- mẫu Excel / Word dùng chung (tạo trên máy): o = {tenFile, tieuDe, phuDe, cot:[[khóa, nhãn]], hd:[dòng hướng dẫn], vd:[[ô…]], cols:[độ rộng], soDong, dv:function(n1,n2,ncb), wDocx:[twip], ghiCanBo} ---- */
+function mauXlsx(o){
+  var rows=[],merges=[],ht=[],nc=o.cot.length,last=XL.cot(nc-1);
+  xlDau(rows,merges,nc,o.tieuDe,o.phuDe);
   merges.push('A'+(rows.length+1)+':'+last+(rows.length+1));rows.push([{v:'HƯỚNG DẪN',s:26}]);
-  NVDS_HD.forEach(function(t){ht[rows.length]=t.length>165?31:17;merges.push('A'+(rows.length+1)+':'+last+(rows.length+1));rows.push([{v:t,s:24}])});
+  o.hd.forEach(function(t){ht[rows.length]=t.length>165?31:17;merges.push('A'+(rows.length+1)+':'+last+(rows.length+1));rows.push([{v:t,s:24}])});
   rows.push([]);
-  var dau=rows.length;rows.push(xlHead(NVDS_COT.map(function(c){return c[1]})));ht[dau]=33;
-  var vd=[NVDS_CAN_BO_VD()];
-  [['Ví dụ','Rà soát hồ sơ giao đất, giao rừng năm 2026','Nhiệm vụ khác',vd[0].a+'; '+vd[0].b,'','31/12/2026','','',''],
-   ['Ví dụ','Lập hồ sơ thanh toán chi trả DVMTR quý IV','Hồ sơ thanh toán',vd[0].a,vd[0].b,'20/12/2026','3','','']].forEach(function(r){rows.push(r.map(function(v){return {v:v,s:25}}))});
-  for(var i=1;i<=30;i++){var r=[{v:i,s:7}];for(var j=1;j<nc;j++)r.push({v:'',s:3});rows.push(r)}
-  var n1=dau+2,n2=rows.length,ncb=NVCFG.nguoi.length+1;
+  var dau=rows.length;rows.push(xlHead(o.cot.map(function(c){return c[1]})));ht[dau]=33;
+  o.vd.forEach(function(r){rows.push(r.map(function(v){return {v:v,s:25}}))});
+  for(var i=1;i<=(o.soDong||30);i++){var r=[{v:i,s:7}];for(var j=1;j<nc;j++)r.push({v:'',s:3});rows.push(r)}
+  var ncb=NVCFG.nguoi.length+1;
   var cb=[xlHead(['Họ và tên','Địa bàn'])].concat(NVCFG.nguoi.map(function(n){return [{v:n.ten,s:3},{v:n.dia||'',s:3}]}));
-  cb.push([]);cb.push(xlHead(['Loại nhiệm vụ']));['Hồ sơ thanh toán','Tham mưu văn bản','Nhiệm vụ khác'].forEach(function(x){cb.push([{v:x,s:3}])});
-  var dv=[{ref:'C'+n1+':C'+n2,f:'"Hồ sơ thanh toán,Tham mưu văn bản,Nhiệm vụ khác"',chan:1},
-    {ref:'D'+n1+':E'+n2,f:"'Cán bộ'!$A$2:$A$"+ncb,chan:0}];
-  var blob;try{blob=XL.tao([{ten:'Nhiệm vụ',rows:rows,merges:merges,ht:ht,cols:[6,44,18,28,24,13,9,22,12],freeze:{r:dau+1},ngang:true,dv:dv},{ten:'Cán bộ',rows:cb,cols:[30,22]}])}
+  var blob;try{blob=XL.tao([{ten:o.sheet||'Danh sách',rows:rows,merges:merges,ht:ht,cols:o.cols,freeze:{r:dau+1},ngang:true,dv:o.dv?o.dv(dau+2,rows.length,ncb):[]},{ten:'Cán bộ',rows:cb,cols:[30,22]}])}
   catch(e){alert('Không tạo được file mẫu: '+errMsg(e));return}
-  chiaSeFile(blob,'Mau_nap_nhiem_vu.xlsx','📊');
+  chiaSeFile(blob,o.tenFile+'.xlsx','📊');
 }
-function NVDS_CAN_BO_VD(){var a=NVCFG.nguoi.filter(function(n){return n.ten!==NVCFG.ten});return {a:(a[0]||{ten:'Nguyễn Văn A'}).ten,b:(a[1]||{ten:'Trần Văn B'}).ten}}
-function nvdsMauDocx(){
-  var e=XL.esc,R=function(t,o){o=o||{};return '<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>'+(o.b?'<w:b/>':'')+(o.i?'<w:i/>':'')+(o.c?'<w:color w:val="'+o.c+'"/>':'')+'<w:sz w:val="'+(o.sz||26)+'"/></w:rPr><w:t xml:space="preserve">'+e(t)+'</w:t></w:r>'};
-  var P=function(t,o){o=o||{};return '<w:p><w:pPr><w:spacing w:before="0" w:after="'+(o.sau==null?60:o.sau)+'"/>'+(o.can?'<w:jc w:val="'+o.can+'"/>':'')+'</w:pPr>'+(t?R(t,o):'')+'</w:p>'};
-  var w=[550,3700,1500,2300,1900,1450,750,1700,1350],dv=(($('donvi')&&$('donvi').textContent)||'').trim(),vd=NVDS_CAN_BO_VD();
-  var o=function(t,o2,wi){o2=o2||{};return '<w:tc><w:tcPr><w:tcW w:w="'+wi+'" w:type="dxa"/>'+(o2.nen?'<w:shd w:val="clear" w:color="auto" w:fill="'+o2.nen+'"/>':'')+'<w:vAlign w:val="center"/></w:tcPr>'+P(t,{b:o2.b,i:o2.i,c:o2.c,sz:24,sau:0,can:o2.can})+'</w:tc>'};
-  var hang=function(a,o2,dau){return '<w:tr>'+(dau?'<w:trPr><w:tblHeader/></w:trPr>':'')+a.map(function(t,i){return o(t,o2,w[i])}).join('')+'</w:tr>'};
+function mauDocx(o){
+  var e=XL.esc,R=function(t,q){q=q||{};return '<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>'+(q.b?'<w:b/>':'')+(q.i?'<w:i/>':'')+(q.c?'<w:color w:val="'+q.c+'"/>':'')+'<w:sz w:val="'+(q.sz||26)+'"/></w:rPr><w:t xml:space="preserve">'+e(t)+'</w:t></w:r>'};
+  var P=function(t,q){q=q||{};return '<w:p><w:pPr><w:spacing w:before="0" w:after="'+(q.sau==null?60:q.sau)+'"/>'+(q.can?'<w:jc w:val="'+q.can+'"/>':'')+'</w:pPr>'+(t?R(t,q):'')+'</w:p>'};
+  var w=o.wDocx,dv=(($('donvi')&&$('donvi').textContent)||'').trim(),sz=o.szBang||24;
+  var oo=function(t,q,wi){q=q||{};return '<w:tc><w:tcPr><w:tcW w:w="'+wi+'" w:type="dxa"/>'+(q.nen?'<w:shd w:val="clear" w:color="auto" w:fill="'+q.nen+'"/>':'')+'<w:vAlign w:val="center"/></w:tcPr>'+P(t,{b:q.b,i:q.i,c:q.c,sz:sz,sau:0,can:q.can})+'</w:tc>'};
+  var hang=function(a,q,dau){return '<w:tr>'+(dau?'<w:trPr><w:tblHeader/></w:trPr>':'')+a.map(function(t,i){return oo(String(t),q,w[i])}).join('')+'</w:tr>'};
   var bang='<w:tbl><w:tblPr><w:tblW w:w="'+w.reduce(function(a,b){return a+b},0)+'" w:type="dxa"/><w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(function(b){return '<w:'+b+' w:val="single" w:sz="4" w:space="0" w:color="808080"/>'}).join('')+'</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>'+w.map(function(x){return '<w:gridCol w:w="'+x+'"/>'}).join('')+'</w:tblGrid>'+
-    hang(NVDS_COT.map(function(c){return c[1]}),{b:1,nen:'DDEBDF',can:'center'},1)+
-    hang(['Ví dụ','Rà soát hồ sơ giao đất, giao rừng năm 2026','Nhiệm vụ khác',vd.a+'; '+vd.b,'','31/12/2026','','',''],{i:1,c:'555555'})+
-    hang(['Ví dụ','Lập hồ sơ thanh toán chi trả DVMTR quý IV','Hồ sơ thanh toán',vd.a,vd.b,'20/12/2026','3','',''],{i:1,c:'555555'});
-  for(var i=1;i<=15;i++)bang+=hang([String(i),'','','','','','','',''],{});
+    hang(o.cot.map(function(c){return c[1]}),{b:1,nen:'DDEBDF',can:'center'},1);
+  o.vd.forEach(function(r){bang+=hang(r,{i:1,c:'555555'})});
+  for(var i=1;i<=(o.soDongDocx||15);i++){var r=[String(i)];for(var j=1;j<o.cot.length;j++)r.push('');bang+=hang(r,{})}
   bang+='</w:tbl>';
-  var body=P(dv,{b:1,sz:24})+P('DANH SÁCH NHIỆM VỤ',{b:1,sz:30,can:'center'})+P('(Mẫu nạp vào Hệ thống quản lý công tác – mục Nhiệm vụ → Nạp danh sách)',{i:1,sz:22,can:'center',sau:160})+
-    P('HƯỚNG DẪN',{b:1,sz:24})+NVDS_HD.map(function(t){return P(t.replace('(sheet "Cán bộ")','(trong ứng dụng)'),{i:1,sz:22,sau:20})}).join('')+P('',{})+bang+P('',{})+
+  var body=P(dv,{b:1,sz:24})+P(o.tieuDe,{b:1,sz:30,can:'center'})+P(o.phuDe,{i:1,sz:22,can:'center',sau:160})+
+    P('HƯỚNG DẪN',{b:1,sz:24})+o.hd.map(function(t){return P(t.replace('(sheet "Cán bộ")','(danh sách cuối file)'),{i:1,sz:22,sau:20})}).join('')+P('',{})+bang+P('',{})+
     P('Họ tên cán bộ (ghi đúng như sau): '+NVCFG.nguoi.map(function(n){return n.ten}).join('; ')+'.',{i:1,sz:22})+
     '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1000" w:right="800" w:bottom="1000" w:left="800" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr>';
   var X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
@@ -2446,7 +2434,278 @@ function nvdsMauDocx(){
     {n:'[Content_Types].xml',d:X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'},
     {n:'_rels/.rels',d:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'},
     {n:'word/document.xml',d:X+'<w:document xmlns:w="'+DOCX.W+'"><w:body>'+body+'</w:body></w:document>'}],DOCX.MIME);
-  chiaSeFile(blob,'Mau_nap_nhiem_vu.docx','📝');
+  chiaSeFile(blob,o.tenFile+'.docx','📝');
+}
+function NVDS_CAN_BO_VD(){var a=NVCFG.nguoi.filter(function(n){return n.ten!==NVCFG.ten});return {a:(a[0]||{ten:'Nguyễn Văn A'}).ten,b:(a[1]||{ten:'Trần Văn B'}).ten}}
+function nvdsMau(){var vd=NVDS_CAN_BO_VD();return {tenFile:'Mau_nap_nhiem_vu',sheet:'Nhiệm vụ',tieuDe:'DANH SÁCH NHIỆM VỤ',phuDe:'(Mẫu nạp vào Hệ thống quản lý công tác – mục Nhiệm vụ → nút "Thêm từ danh sách")',
+  cot:NVDS_COT,hd:NVDS_HD,cols:[6,44,18,28,24,13,9,22,12],wDocx:[550,3700,1500,2300,1900,1450,750,1700,1350],
+  vd:[['Ví dụ','Rà soát hồ sơ giao đất, giao rừng năm 2026','Nhiệm vụ khác',vd.a+'; '+vd.b,'','31/12/2026','','',''],
+      ['Ví dụ','Lập hồ sơ thanh toán chi trả DVMTR quý IV','Hồ sơ thanh toán',vd.a,vd.b,'20/12/2026','3','','']],
+  dv:function(n1,n2,ncb){return [{ref:'C'+n1+':C'+n2,f:'"Hồ sơ thanh toán,Tham mưu văn bản,Nhiệm vụ khác"',chan:1},{ref:'D'+n1+':E'+n2,f:"'Cán bộ'!$A$2:$A$"+ncb,chan:0}]}}}
+function nvdsMauXlsx(){mauXlsx(nvdsMau())}
+function nvdsMauDocx(){mauDocx(nvdsMau())}
+
+/* ===================== KIỂM TRA BIẾN ĐỘNG RỪNG (05/12/2026 – BienDong.gs) =====================
+   Giao: Nhiệm vụ → Giao việc → Loại "Kiểm tra biến động rừng" → chọn file danh sách điểm → mỗi cán bộ 1 nhiệm vụ.
+   Nhận: trong danh sách nhiệm vụ bấm "📍 Danh sách điểm" → chạm điểm → nhập kết quả (giờ kiểm tra lấy theo máy chủ), ảnh.
+   Bản đồ (người có quyền Bản đồ): bando.js gọi bdrBanDoDiem / bdrMoDiem. */
+var BDR_COT=[['tt','TT'],['so','Số hiệu điểm'],['nguoi','Người kiểm tra (*)'],['xa','Xã (*)'],['x','X (VN-2000)'],['y','Y (VN-2000)'],['lat','Vĩ độ'],['lon','Kinh độ'],
+  ['tk','Tiểu khu'],['kh','Khoảnh'],['lo','Lô'],['dt','Diện tích (ha)'],['han','Hạn kiểm tra'],['gc','Ghi chú']];
+var BDR_HD=[
+  '1. Mỗi dòng là một điểm cần kiểm tra. Giữ nguyên dòng tiêu đề; có thể xóa phần hướng dẫn và các dòng "Ví dụ".',
+  '2. Người kiểm tra: ghi đủ họ tên (sheet "Cán bộ"). Mỗi cán bộ nhận MỘT nhiệm vụ gồm mọi điểm của mình; nhập kết quả đủ các điểm thì nhiệm vụ tự hoàn thành.',
+  '3. Tọa độ: ghi X, Y theo VN-2000 (mét, kinh tuyến trục 104°45\', X khoảng 2.1xx.xxx, Y khoảng 5xx.xxx) HOẶC Vĩ độ, Kinh độ (độ thập phân, ví dụ 19.2512 và 104.4987). Ứng dụng tự nhận.',
+  '4. Xã: tên xã của điểm (ví dụ Tam Quang) – dùng để hiện điểm trên bản đồ nền của xã đó.',
+  '5. Hạn kiểm tra: ngày/tháng/năm; để trống thì dùng "Hạn chung" chọn trên ứng dụng. Số hiệu điểm, tiểu khu, khoảnh, lô, diện tích, ghi chú: không bắt buộc.',
+  '6. Giao: ứng dụng → Nhiệm vụ → Giao việc → Loại nhiệm vụ "Kiểm tra biến động rừng" → chọn file → kiểm tra → Giao.'];
+function bdrMau(){var vd=NVDS_CAN_BO_VD();return {tenFile:'Mau_diem_bien_dong_rung',sheet:'Điểm biến động',tieuDe:'DANH SÁCH ĐIỂM KIỂM TRA BIẾN ĐỘNG RỪNG',phuDe:'(Mẫu giao nhiệm vụ "Kiểm tra biến động rừng" trong Hệ thống quản lý công tác)',
+  cot:BDR_COT,hd:BDR_HD,cols:[5,9,26,14,13,12,10,10,8,8,6,9,12,26],wDocx:[450,800,2300,1300,1250,1150,1000,1000,750,750,550,850,1100,1950],soDongDocx:15,szBang:22,
+  vd:[['Ví dụ','1',vd.a,'Tam Quang','2134567','512345','','','595','3','a','0,5','20/12/2026','Nghi phát nương'],
+      ['Ví dụ','2',vd.a,'Tam Quang','','','19.2512','104.4987','','','','','','Theo ảnh Sentinel-2']],
+  dv:function(n1,n2,ncb){return [{ref:'C'+n1+':C'+n2,f:"'Cán bộ'!$A$2:$A$"+ncb,chan:0}]}}}
+function bdrLoaiCot(h){var k=nvdsKey(h);if(!k)return '';
+  if(/^(s?tt|so tt|thu tu)$/.test(k))return 'tt';
+  if(/so hieu|ma diem|ten diem|^diem$|so diem/.test(k))return 'so';
+  if(/nguoi|can bo|ho (va )?ten|kiem lam/.test(k))return 'nguoi';
+  if(/vi do|^lat/.test(k))return 'lat';
+  if(/kinh do|^lon|^lng/.test(k))return 'lon';
+  if(/^(toa do )?x( |$|\(|:)/.test(k))return 'x';
+  if(/^(toa do )?y( |$|\(|:)/.test(k))return 'y';
+  if(/tieu khu|^tk$/.test(k))return 'tk';
+  if(/^khoanh|^kh$/.test(k))return 'kh';
+  if(/^lo( |$|\()/.test(k))return 'lo';
+  if(/dien tich/.test(k))return 'dt';
+  if(/^han|thoi han/.test(k))return 'han';
+  if(/^(xa|phuong|dia ban)( |$|\(|\/)/.test(k))return 'xa';
+  if(/ghi chu|mo ta|thong tin|noi dung/.test(k))return 'gc';
+  return ''}
+function bdrTimDau(rows){
+  for(var i=0;i<rows.length&&i<60;i++){var cot={},r=rows[i]||[];
+    for(var j=0;j<r.length;j++){var l=bdrLoaiCot(typeof r[j]==='string'?r[j]:'');if(l&&cot[l]===undefined)cot[l]=j}
+    if(cot.nguoi!==undefined&&((cot.x!==undefined&&cot.y!==undefined)||(cot.lat!==undefined&&cot.lon!==undefined)))return {cot:cot,dau:i}}
+  return null;
+}
+/* "2.134.567,8" / "2134567.8" / "19,2512" → số; '' nếu trống; NaN nếu không đọc được */
+function bdrSo(v){
+  if(v===''||v==null)return '';if(typeof v==='number')return v;
+  var s=String(v).replace(/\s+/g,'');if(!s)return '';if(!/^-?[\d.,]+$/.test(s))return NaN;
+  var d=(s.match(/\./g)||[]).length,c=(s.match(/,/g)||[]).length;
+  if(d&&c){if(s.lastIndexOf(',')>s.lastIndexOf('.'))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'')}
+  else if(c)s=c===1?s.replace(',','.'):s.replace(/,/g,'');
+  else if(d>1)s=s.replace(/\./g,'');
+  return parseFloat(s);
+}
+/* cặp tọa độ → {x,y} (VN-2000: x = X bắc, y = Y đông) | {lat,lon}; undefined = thiếu; null = sai */
+function bdrToaDo(x,y,la,lo){
+  var vn=function(p,q){var N=Math.max(p,q),E=Math.min(p,q);return N>900000&&N<2700000&&E>100000&&E<900000?{x:Math.round(N*10)/10,y:Math.round(E*10)/10}:null};
+  var dd=function(p,q){var L=Math.min(p,q),K=Math.max(p,q);return L>7&&L<25&&K>101&&K<111?{lat:Math.round(L*1e7)/1e7,lon:Math.round(K*1e7)/1e7}:null};
+  var cap=function(p,q){if(p===''||q==='')return undefined;if(isNaN(p)||isNaN(q))return null;return Math.abs(p)<360&&Math.abs(q)<360?dd(p,q):vn(p,q)};
+  var r=cap(bdrSo(x),bdrSo(y));if(r===undefined)r=cap(bdrSo(la),bdrSo(lo));return r;
+}
+function bdrTach(b){
+  var out=[],c=b.cot,g=function(r,k){return c[k]===undefined?'':(r[c[k]]==null?'':r[c[k]])};
+  for(var i=b.dau+1;i<b.rows.length;i++){var r=b.rows[i]||[];
+    if(!r.some(function(x,j){return j!==c.tt&&nvdsChuan(x)!==''}))continue;
+    if(/^(vi du|vd)/.test(nvdsKey(g(r,'tt'))))continue;
+    if(bdrLoaiCot(String(g(r,'nguoi')))==='nguoi'&&bdrLoaiCot(String(g(r,'xa')))==='xa')continue;
+    var o={dong:i+1};BDR_COT.forEach(function(k){o[k[0]]=g(r,k[0])});out.push(o)}
+  return out;
+}
+function bdrKiem(x,hanChung,i){
+  var loi=[],ghi=[],p={};
+  var tn=nvdsTachTen(x.nguoi);
+  if(!tn.length)loi.push('Thiếu người kiểm tra');else if(tn.length>1)loi.push('Mỗi điểm chỉ ghi một người kiểm tra');
+  else{var k=nvdsKhopTen(tn[0],NVCFG.nguoi);if(k.loi)loi.push(k.loi);else{p.nguoi=k.ten;if(k.doan)ghi.push('"'+tn[0]+'" → '+k.ten)}}
+  p.xa=nvdsChuan(x.xa);if(!p.xa)loi.push('Thiếu xã');
+  var td=bdrToaDo(x.x,x.y,x.lat,x.lon);
+  if(td===undefined)loi.push('Thiếu tọa độ (X, Y hoặc Vĩ độ, Kinh độ)');else if(td===null)loi.push('Tọa độ không hợp lệ');else Object.keys(td).forEach(function(k){p[k]=td[k]});
+  var han=nvdsNgay(x.han);if(han===null)loi.push('Hạn "'+nvdsChuan(x.han)+'" không đúng dạng ngày/tháng/năm');
+  else{p.han=han||hanChung||'';if(!p.han)loi.push('Thiếu hạn kiểm tra (ghi trong file hoặc chọn hạn chung)');else if(p.han<NVCFG.homNay)loi.push('Hạn '+fmtVN(p.han)+' đã qua')}
+  var dt=bdrSo(x.dt);if(dt!==''&&isNaN(dt))loi.push('Diện tích không phải số');else p.dt=dt;
+  p.so=nvdsChuan(x.so)||nvdsChuan(x.tt)||String(i+1);
+  ['tk','kh','lo'].forEach(function(k){p[k]=nvdsChuan(x[k])});p.tt=nvdsChuan(x.gc);
+  return {p:p,loi:loi,ghi:ghi,x:x};
+}
+function bdrToaDoChu(d){return d.x!==''&&d.x!=null&&d.y!==''&&d.y!=null?'X = '+bdrSoVN(d.x)+', Y = '+bdrSoVN(d.y)+' (VN-2000)':d.lat!==''&&d.lat!=null?'Vĩ độ '+d.lat+', Kinh độ '+d.lon:'—'}
+function bdrSoVN(v){var p=String(v).split('.');return p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+(p[1]?','+p[1]:'')}
+function bdrViTri(d){return [d.tk?'TK '+d.tk:'',d.kh?'khoảnh '+d.kh:'',d.lo?'lô '+d.lo:''].filter(Boolean).join(', ')}
+/* khung giao trong form Giao việc (loại "Kiểm tra biến động rừng") */
+function bdrGiaoBox(){
+  var DL=null,KQ=[],xem=el('div',{}),tenFile=el('div',{class:'hint'});
+  var oDot=el('input',{type:'text',placeholder:'Ví dụ: Đợt 1 tháng 12/2026 (Sentinel-2)'}),oHan=el('input',{type:'date',min:NVCFG.homNay});
+  oHan.addEventListener('change',kiem);
+  var oFile=el('input',{type:'file',accept:'.xlsx,.docx',style:'display:none',onchange:function(){
+    var f=oFile.files[0];oFile.value='';if(!f)return;xem.innerHTML='';xem.appendChild(msgCard('Đang đọc '+f.name+'…'));
+    nvdsDocFile(f,bdrTimDau,'Không tìm thấy bảng điểm trong file. Bảng phải có dòng tiêu đề gồm cột "Người kiểm tra" và tọa độ "X", "Y" (hoặc "Vĩ độ", "Kinh độ") – hãy dùng mẫu của ứng dụng.')
+      .then(function(b){DL=bdrTach(b);tenFile.textContent='📄 '+f.name+' – '+DL.length+' điểm';kiem()})
+      .catch(function(e){DL=null;xem.innerHTML='';xem.appendChild(msgCard(errMsg(e),true))});
+  }});
+  function kiem(){if(!DL)return;KQ=DL.map(function(x,i){return bdrKiem(x,oHan.value,i)});ve()}
+  function ve(){
+    xem.innerHTML='';if(!DL)return;
+    if(!KQ.length){xem.appendChild(msgCard('Bảng không có điểm nào.',true));return}
+    var tot=KQ.filter(function(k){return !k.loi.length}),nhom={},thuTu=[];
+    tot.forEach(function(k){if(!nhom[k.p.nguoi]){nhom[k.p.nguoi]=[];thuTu.push(k.p.nguoi)}nhom[k.p.nguoi].push(k)});
+    xem.appendChild(el('p',{class:'mut',text:KQ.length+' điểm · '+tot.length+' hợp lệ → '+thuTu.length+' nhiệm vụ'+(KQ.length>tot.length?' · '+(KQ.length-tot.length)+' điểm lỗi (không giao)':'')}));
+    thuTu.forEach(function(n){var a=nhom[n],xa=[];a.forEach(function(k){if(xa.indexOf(k.p.xa)<0)xa.push(k.p.xa)});
+      xem.appendChild(el('div',{class:'item st-ok'},[el('div',{class:'hd',text:n+' – '+a.length+' điểm'}),el('div',{class:'mut',text:'Xã: '+xa.join(', ')}),
+        el('div',{class:'hint'},a.map(function(k){return el('div',{text:'• Điểm '+k.p.so+(bdrViTri(k.p)?' ('+bdrViTri(k.p)+')':'')+' · '+bdrToaDoChu(k.p)+' · hạn '+fmtVN(k.p.han)+(k.ghi.length?' · ℹ️ '+k.ghi.join('; '):'')})}))]))});
+    KQ.filter(function(k){return k.loi.length}).forEach(function(k){
+      xem.appendChild(el('div',{class:'item st-bad'},[el('div',{class:'hd',text:'Dòng '+k.x.dong+': điểm '+(k.p.so||'')+(k.p.nguoi?' – '+k.p.nguoi:'')}),el('div',{class:'err',style:'font-size:14px',text:'✗ '+k.loi.join('; ')})]))});
+  }
+  var node=el('div',{},[el('div',{class:'hint',text:'Mỗi cán bộ nhận một nhiệm vụ gồm các điểm của mình (tự hoàn thành khi nhập đủ kết quả). Mỗi điểm hiện trên bản đồ (đỏ: chưa kiểm tra, xanh: đã kiểm tra).'}),
+    el('label',{class:'l',text:'Tên đợt (không bắt buộc)'}),oDot,
+    el('label',{class:'l',text:'Hạn chung (cho điểm không ghi hạn)'}),oHan,
+    el('p',{},[el('button',{class:'s',type:'button',text:'📊 Mẫu Excel',onclick:function(){mauXlsx(bdrMau())}}),' ',el('button',{class:'s',type:'button',text:'📝 Mẫu Word',onclick:function(){mauDocx(bdrMau())}})]),
+    el('details',{},[el('summary',{class:'link',text:'Cách ghi danh sách điểm'}),el('div',{class:'hint'},BDR_HD.map(function(t){return el('div',{style:'margin:3px 0',text:t})}))]),
+    el('p',{},[el('button',{class:'p',type:'button',text:'📂 Chọn file danh sách điểm (.xlsx, .docx)',onclick:function(){oFile.click()}})]),tenFile,oFile,xem]);
+  function gui(btn,msg){
+    var c=KQ.filter(function(k){return !k.loi.length});
+    if(!c.length){msg.appendChild(el('div',{class:'bad',text:DL?'Không có điểm hợp lệ để giao.':'Hãy chọn file danh sách điểm.'}));return}
+    var soNv={};c.forEach(function(k){soNv[k.p.nguoi]=1});
+    if(!confirm('Giao '+Object.keys(soNv).length+' nhiệm vụ kiểm tra biến động rừng ('+c.length+' điểm)?'))return;
+    var cu=btn.textContent;btn.disabled=true;btn.textContent='Đang giao…';
+    call('BDR_GIAO',{dot:oDot.value,han:oHan.value,ds:c.map(function(k){return k.p})}).then(function(r){
+      btn.disabled=false;btn.textContent=cu;
+      if(r&&r.ok){DL=null;KQ=[];xem.innerHTML='';tenFile.textContent='';
+        msg.appendChild(el('div',{class:'ok'},[el('b',{text:'Đã giao '+r.soNv+' nhiệm vụ ('+r.soDiem+' điểm).'}),el('p',{},[el('button',{class:'s',text:'Xem danh sách',onclick:function(){nvRender('ds')}})])]));return}
+      if(r&&r.loi)r.loi.forEach(function(e){var k=c[e.dong];if(k)k.loi.push(e.loi)});ve();
+      msg.appendChild(el('div',{class:'bad',text:(r&&r.message)||'Không giao được.'}));
+    }).catch(function(e){btn.disabled=false;btn.textContent=cu;msg.appendChild(el('div',{class:'bad',text:errMsg(e)}))});
+  }
+  return {node:node,gui:gui};
+}
+/* ---- danh sách điểm của một nhiệm vụ ---- */
+var BDRCFG={hienTrang:[],nguyenNhan:[],toiDaAnh:5};
+function bdrDsView(nv,back){
+  show([msgCard('Đang tải danh sách điểm…')],back);
+  call('BDR_DS',{ma:nv.ma}).then(function(r){
+    if(!r||!r.ok){show([msgCard((r&&r.message)||'Lỗi',true)],back);return}
+    BDRCFG={hienTrang:r.hienTrang||[],nguyenNhan:r.nguyenNhan||[],toiDaAnh:r.toiDaAnh||5};
+    var xong=r.ds.filter(function(d){return d.xong}).length,lai=function(){bdrDsView(nv,back)};
+    var dau=el('div',{class:'card'},[el('div',{class:'gt',text:'📍 '+r.nv.ten}),
+      el('div',{},[el('span',{class:'chip '+(xong===r.ds.length?'st-ok':'st-doing'),text:xong+'/'+r.ds.length+' điểm đã kiểm tra'}),el('span',{class:'chip',text:'Hạn '+fmtVN(r.nv.han)}),r.nv.xong?el('span',{class:'chip st-ok',text:'Nhiệm vụ đã hoàn thành'}):null]),
+      el('div',{class:'mut',text:'Người kiểm tra: '+r.nv.nhan}),
+      el('div',{class:'hint',text:'Chạm vào một điểm để nhập kết quả kiểm tra (ngày, giờ lấy tự động khi lưu). Kiểm tra xong hết điểm thì nhiệm vụ tự hoàn thành.'}),
+      ME&&ME.rieng&&ME.rieng.BD?el('p',{},[el('button',{class:'s',text:'🗺️ Xem các điểm trên bản đồ',onclick:function(){var d=r.ds.filter(function(x){return !x.xong})[0]||r.ds[0];if(d){window.BDR_TAM=d;bdHome()}}})]):null]);
+    var ds=r.ds.map(function(d){
+      return el('div',{class:'item '+(d.xong?'st-ok':'st-bad'),style:'cursor:pointer',onclick:function(){bdrDiemView(d,lai)}},[
+        el('div',{class:'top'},[el('div',{class:'hd',text:'Điểm '+d.so+' – '+d.xa}),el('span',{class:'chip '+(d.xong?'st-ok':'st-bad'),text:d.xong?'Đã kiểm tra':'Chưa kiểm tra'})]),
+        bdrViTri(d)?el('div',{class:'mut',text:bdrViTri(d)+(d.dt!==''?' · nghi '+String(d.dt).replace('.',',')+' ha':'')}):null,
+        el('div',{class:'mut',text:bdrToaDoChu(d)}),
+        d.tt?el('div',{class:'hint',text:d.tt}):null,
+        d.xong?el('div',{class:'mut',text:'✔ '+bdrLuc(d.luc)+' · '+d.hienTrang+(d.nguyenNhan?' – '+d.nguyenNhan:'')+(d.soAnh?' · 📷 '+d.soAnh:'')}):null]);
+    });
+    show([dau].concat(ds.length?ds:[msgCard('Nhiệm vụ không có điểm nào.')]),back);
+  }).catch(function(e){show([msgCard('Lỗi: '+errMsg(e),true,[retry(function(){bdrDsView(nv,back)})])],back)});
+}
+function bdrLuc(s){if(!s)return '';var p=String(s).split(' ');return (p[1]||'')+' ngày '+fmtVN(p[0])}
+/* ---- bản đồ: điểm cho bando.js (lọc theo quyền) và mở điểm khi chạm ---- */
+var BDR_BD=null;
+function bdrXaKhoa(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/^\s*(xa|phuong|thi tran)\s+/,'').replace(/\s+/g,' ').trim()}
+window.bdrBanDoDiem=function(xaNen){
+  var k='qlct_bdr:'+((phien()||{}).email||'');
+  var loc=function(r){BDR_BD=r;BDRCFG={hienTrang:r.hienTrang||[],nguyenNhan:r.nguyenNhan||[],toiDaAnh:r.toiDaAnh||5};
+    if(r.tatCa)return r.ds;var x=bdrXaKhoa(xaNen||r.dia);return r.ds.filter(function(d){return bdrXaKhoa(d.xa)===x})};
+  return call('BDR_BANDO',{}).then(function(r){if(!r||!r.ok)throw new Error((r&&r.message)||'lỗi');try{localStorage.setItem(k,JSON.stringify(r))}catch(e){}return loc(r)})
+    .catch(function(){var r=null;try{r=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}return r?loc(r):[]});
+};
+window.bdrMoDiem=function(ma,back){var d=BDR_BD&&BDR_BD.ds.filter(function(x){return x.ma===ma})[0];if(d)bdrDiemView(d,back)};
+/* WGS84 của điểm (cần bando.js để đổi VN-2000) → mở Google Maps chỉ đường */
+function bdrChiDuong(d){
+  var mo=function(la,lo){window.open('https://www.google.com/maps/dir/?api=1&destination='+la.toFixed(6)+','+lo.toFixed(6),'_blank')};
+  if(d.lat!==''&&d.lat!=null){mo(+d.lat,+d.lon);return}
+  var tinh=function(){var w=BD.v2w(+d.y,+d.x,104.75);mo(w[0],w[1])};
+  if(window.BD&&BD.v2w){tinh();return}
+  napMaCn('bando.js',function(){if(window.BD&&BD.v2w)tinh();else alert('Không đổi được tọa độ.')},function(){alert('Cần có mạng để mở chỉ đường lần đầu.')});
+}
+/* ---- một điểm: thông tin, kết quả, nhập/sửa kết quả, ảnh ---- */
+function bdrDiemView(d,back,sua){
+  var nodes=[],cfg=BDRCFG;
+  nodes.push(el('div',{class:'card'},[el('div',{class:'top',style:'display:flex;justify-content:space-between;gap:8px'},[el('div',{class:'gt',text:'📍 Điểm '+d.so+' – '+d.xa}),
+      el('span',{class:'chip '+(d.xong?'st-ok':'st-bad'),text:d.xong?'Đã kiểm tra':'Chưa kiểm tra'})]),
+    el('div',{class:'mut',text:'Người kiểm tra: '+d.nguoi+(d.han?' · hạn '+fmtVN(d.han):'')}),
+    d.dot?el('div',{class:'mut',text:'Đợt: '+d.dot}):null,
+    bdrViTri(d)?el('div',{class:'mut',text:'Vị trí: '+bdrViTri(d)}):null,
+    el('div',{class:'mut',text:'Tọa độ: '+bdrToaDoChu(d)}),
+    d.dt!==''&&d.dt!=null?el('div',{class:'mut',text:'Diện tích nghi biến động: '+String(d.dt).replace('.',',')+' ha'}):null,
+    d.tt?el('div',{class:'mut',text:'Thông tin khi giao: '+d.tt}):null,
+    el('p',{},[el('button',{class:'s',text:'🧭 Chỉ đường (Google Maps)',onclick:function(){bdrChiDuong(d)}}),' ',
+      ME&&ME.rieng&&ME.rieng.BD?el('button',{class:'s',text:'🗺️ Xem trên bản đồ',onclick:function(){window.BDR_TAM=d;bdHome()}}):null])]));
+  if(d.xong&&!sua){
+    var luoi=el('div',{class:'anhluoi'});
+    nodes.push(el('div',{class:'card'},[el('div',{class:'gt',text:'Kết quả kiểm tra'}),
+      el('div',{},[el('b',{text:'Thời gian: '}),bdrLuc(d.luc)]),el('div',{},[el('b',{text:'Hiện trạng: '}),d.hienTrang]),
+      d.nguyenNhan?el('div',{},[el('b',{text:'Nguyên nhân: '}),d.nguyenNhan]):null,
+      d.dtMat!==''&&d.dtMat!=null?el('div',{},[el('b',{text:'Diện tích biến động: '}),String(d.dtMat).replace('.',',')+' ha']):null,
+      d.gc?el('div',{style:'white-space:pre-wrap'},[el('b',{text:'Ghi chú: '}),d.gc]):null,
+      el('div',{class:'hint',text:'Người cập nhật: '+(d.nguoiCn||'')}),
+      d.soAnh?el('div',{class:'gt',style:'margin-top:8px',text:'Ảnh ('+d.soAnh+')'}):null,luoi,
+      d.sua?el('p',{},[el('button',{class:'p',text:'✏️ Sửa kết quả / ảnh',onclick:function(){bdrDiemView(d,back,true)}})]):null]));
+    bdrAnhLuoi(d,luoi,false);
+    show(nodes,back);return;
+  }
+  if(!d.sua){nodes.push(msgCard('Điểm chưa được kiểm tra.'));show(nodes,back);return}
+  var dl=function(id,ds){return el('datalist',{id:id},ds.map(function(x){return el('option',{value:x})}))};
+  var ht=el('input',{type:'text',list:'bdrht',placeholder:'Chọn hoặc tự ghi',value:d.hienTrang||''}),nn=el('input',{type:'text',list:'bdrnn',placeholder:'Chọn hoặc tự ghi',value:d.nguyenNhan||''});
+  var dt=el('input',{type:'text',inputmode:'decimal',placeholder:'ha',value:d.dtMat!==''&&d.dtMat!=null?String(d.dtMat).replace('.',','):''}),gc=el('textarea',{rows:'3',placeholder:'Mô tả hiện trường, chủ rừng, đối tượng vi phạm, biên bản…'});gc.value=d.gc||'';
+  var cu=el('div',{class:'anhluoi'}),moi=[],luoiMoi=el('div',{class:'anhluoi'}),inp=el('input',{type:'file',accept:'image/*',multiple:'multiple',style:'display:none'}),soCu=d.soAnh||0;
+  var nutAnh=el('button',{class:'s',type:'button',text:'📷 Gắn ảnh',onclick:function(){inp.click()}});
+  function veMoi(){luoiMoi.innerHTML='';moi.forEach(function(x,i){luoiMoi.appendChild(el('div',{class:'anho'},[el('img',{src:x.u,alt:''}),el('button',{class:'anhx',text:'✕',onclick:function(){URL.revokeObjectURL(x.u);moi.splice(i,1);veMoi()}})]))});
+    var con=cfg.toiDaAnh-soCu-moi.length;nutAnh.style.display=con>0?'':'none';nutAnh.textContent='📷 Gắn ảnh (còn '+Math.max(0,con)+')'}
+  inp.onchange=function(){[].slice.call(inp.files||[]).forEach(function(f){if(soCu+moi.length<cfg.toiDaAnh)moi.push({f:f,u:URL.createObjectURL(f)})});inp.value='';veMoi()};
+  var msg=el('div',{}),btn=el('button',{class:'p',text:'💾 Lưu kết quả',onclick:luu});
+  nodes.push(el('div',{class:'card'},[el('div',{class:'gt',text:d.xong?'Sửa kết quả kiểm tra':'Nhập kết quả kiểm tra'}),
+    el('div',{class:'hint',text:d.xong?'Thời gian kiểm tra giữ nguyên: '+bdrLuc(d.luc)+'.':'🕒 Ngày, giờ kiểm tra tự ghi theo giờ hệ thống khi bấm Lưu.'}),
+    el('label',{class:'l'},['Hiện trạng tại thời điểm kiểm tra ',el('i',{text:'*'})]),ht,dl('bdrht',cfg.hienTrang),
+    el('label',{class:'l',text:'Nguyên nhân'}),nn,dl('bdrnn',cfg.nguyenNhan),
+    el('label',{class:'l',text:'Diện tích biến động / mất rừng (ha)'}),dt,
+    el('label',{class:'l',text:'Ghi chú'}),gc,
+    el('label',{class:'l',text:'Ảnh hiện trường (tối đa '+cfg.toiDaAnh+')'}),cu,luoiMoi,el('p',{},[nutAnh]),inp,
+    el('div',{class:'hint',text:'Lưu xong tự ghi nhật ký "Theo dõi biến động rừng" (các điểm kiểm tra cùng ngày ghi chung một dòng).'}),btn,msg]));
+  show(nodes,back);
+  veMoi();
+  if(soCu)bdrAnhLuoi(d,cu,true,function(n){soCu=n;veMoi()});
+  function luu(){
+    msg.innerHTML='';if(!ht.value.trim()){alert('Vui lòng ghi hiện trạng.');ht.focus();return}
+    btn.disabled=true;btn.textContent='Đang lưu…';
+    call('BDR_LUU',{ma:d.ma,hienTrang:ht.value,nguyenNhan:nn.value,dtMat:dt.value.trim(),gc:gc.value}).then(function(r){
+      if(!r||!r.ok){btn.disabled=false;btn.textContent='💾 Lưu kết quả';msg.appendChild(el('div',{class:'bad',text:(r&&r.message)||'Không lưu được.'}));return}
+      var dm=r.diem,files=moi.map(function(x){return x.f}),i=0,loi=[];
+      function tiep(){
+        if(i>=files.length){xong();return}
+        var f=files[i++];btn.textContent='Đang gửi ảnh '+i+'/'+files.length+'…';
+        nenAnh(f).then(function(a){return call('BDR_ANH_TAI',{ma:dm.ma,data:a.data,nho:a.nho,ten:a.ten})}).then(function(x){if(x&&x.ok)dm.soAnh=x.soAnh;else loi.push((x&&x.message)||'lỗi')})
+          .catch(function(e){loi.push(errMsg(e))}).then(tiep);
+      }
+      function xong(){
+        moi.forEach(function(x){URL.revokeObjectURL(x.u)});
+        if(BDR_BD)BDR_BD.ds=BDR_BD.ds.map(function(x){return x.ma===dm.ma?dm:x});
+        var tb=['Đã lưu kết quả điểm '+dm.so+' lúc '+bdrLuc(dm.luc)+'.'];
+        if(r.nk)tb.push('Đã ghi nhật ký "Theo dõi biến động rừng".');
+        if(r.nvXong)tb.push('Đã kiểm tra hết các điểm – nhiệm vụ tự hoàn thành.');
+        if(loi.length)tb.push('Ảnh chưa gửi được: '+loi.join('; '));
+        bdrDiemView(dm,back);
+        if(r.nkLoi)alert(tb.join('\n')+'\n\n⚠️ '+r.nkLoi);else thongBao(tb.join(' '),5000);
+      }
+      tiep();
+    }).catch(function(e){btn.disabled=false;btn.textContent='💾 Lưu kết quả';msg.appendChild(el('div',{class:'bad',text:errMsg(e)}))});
+  }
+}
+/* lưới ảnh của điểm: ảnh nhỏ tải dần; chạm → ảnh lớn; xoa = có nút ✕ */
+function bdrAnhLuoi(d,luoi,xoa,khiDoi){
+  luoi.innerHTML='';
+  for(var i=0;i<(d.soAnh||0);i++)(function(i){
+    var o=el('div',{class:'anho'},[el('div',{class:'hint',text:'…'})]);luoi.appendChild(o);
+    call('BDR_ANH_LAY',{ma:d.ma,i:i}).then(function(r){o.innerHTML='';if(!r||!r.ok){o.appendChild(el('div',{class:'hint',text:'⚠️'}));return}
+      o.appendChild(el('img',{src:'data:image/jpeg;base64,'+r.data,alt:'',onclick:function(){
+        var ov=el('div',{class:'xlov',onclick:function(){ov.remove()}},[el('div',{class:'xlbox'},[el('div',{class:'hint',text:'Đang tải ảnh lớn…'})])]);document.body.appendChild(ov);
+        call('BDR_ANH_LAY',{ma:d.ma,i:i,goc:1}).then(function(g){ov.firstChild.innerHTML='';if(g&&g.ok)ov.firstChild.appendChild(el('img',{src:'data:image/jpeg;base64,'+g.data,style:'max-width:100%'}));
+          ov.firstChild.appendChild(el('div',{class:'hint',text:(g&&g.t?g.t+' · '+(g.u||''):'')+' – chạm để đóng'}))})}}));
+      if(xoa)o.appendChild(el('button',{class:'anhx',text:'✕',title:'Xóa ảnh',onclick:function(){if(!confirm('Xóa ảnh này?'))return;
+        call('BDR_ANH_XOA',{ma:d.ma,i:i}).then(function(x){if(x&&x.ok){d.soAnh=x.soAnh;bdrAnhLuoi(d,luoi,xoa,khiDoi);if(khiDoi)khiDoi(x.soAnh)}else alert((x&&x.message)||'Không xóa được.')})}}));
+    });
+  })(i);
 }
 /* ---------- SỐ LIỆU THÁNG ---------- */
 var SLTCFG=null;
