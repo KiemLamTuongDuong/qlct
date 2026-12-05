@@ -220,6 +220,7 @@ table.cmt td{max-width:92px;min-width:56px;overflow:hidden;text-overflow:ellipsi
 table.tbl{border-collapse:collapse;font-size:12px;width:100%}table.tbl th,table.tbl td{border:1px solid var(--line);padding:4px 6px;text-align:right}
 table.tbl th{background:#e6f2ea}table.tbl td:first-child,table.tbl th:first-child{text-align:left;position:sticky;left:0;background:#fff}
 @media print{header,.tabs,.noprint,#back{display:none!important}body{background:#fff}.card,.kpi{break-inside:avoid}}
+.nvdb{font-size:14px;color:#56635b;background:#f3f6f4;border-radius:8px;padding:6px 10px;margin:6px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.nvdb:empty{display:none}.nvdb.xong{color:#1f7a3f;background:#e9f6ee}.nvdb.loi{color:#9a5b00;background:#fff4e0}.nvdb button{padding:4px 10px;font-size:14px}
 </style>
 </head>
 <body>
@@ -291,10 +292,10 @@ function call(action,params,khongXepHang){
   var xh=HANG_CHO_ACT[action]&&!khongXepHang;
   if(xh){
     if(!params.cid)params.cid=Date.now().toString(36)+Math.random().toString(36).slice(2,10);
-    if(!navigator.onLine)return Promise.resolve(xepHang(action,params));
+    if(!navigator.onLine)return Promise.resolve(xepHangCho(action,params));
   }
   return post({pwa:1,action:action,params:params,token:ph.token}).catch(function(e){
-    if(xh&&e&&e.mang)return {__offline:xepHang(action,params)};
+    if(xh&&e&&e.mang)return {__offline:xepHangCho(action,params)};
     throw e;
   }).then(function(r){
     if(r&&r.__offline)return r.__offline;
@@ -315,7 +316,7 @@ function call(action,params,khongXepHang){
    Ghi/sửa/xóa thành công → xóa bản lưu của các màn hình xem. */
 var VIEW=0,LATEST={},PENDING=0;
 var GHI_XOA_HET={QT_SUA_NGUOI:1,QT_DOI_NAM:1,DUYET:1,GUI_YEU_CAU:1};
-var CHI_DOC={KHTT_BANG:1,BB_DS:1,BB_CAUHINH:1,BB_PL:1,NK_PL:1,ANH_DS:1,ANH_LAY:1,TEP_DS:1,TEP_LAY:1,PUSH_DANGKY:1,PUSH_HUY:1,PUSH_THU:1,ME:1,NK_CAUHINH:1,NV_CAUHINH:1,SLT_CAUHINH:1,NK_DS:1,NV_DS:1,SLT_DS:1,SLT_LAY:1,LICH_THANG:1,BC_TINH:1,CM_LAY:1,QT_CAUHINH:1,DS_YEU_CAU:1};
+var CHI_DOC={BDR_DS:1,BDR_BANDO:1,BDR_CUA_NK:1,BDR_ANH_LAY:1,KHTT_BANG:1,BB_DS:1,BB_CAUHINH:1,BB_PL:1,NK_PL:1,ANH_DS:1,ANH_LAY:1,TEP_DS:1,TEP_LAY:1,PUSH_DANGKY:1,PUSH_HUY:1,PUSH_THU:1,ME:1,NK_CAUHINH:1,NV_CAUHINH:1,SLT_CAUHINH:1,NK_DS:1,NV_DS:1,SLT_DS:1,SLT_LAY:1,LICH_THANG:1,BC_TINH:1,CM_LAY:1,QT_CAUHINH:1,DS_YEU_CAU:1};
 function ckey(kind,action,params){return 'qlct_c:'+((phien()||{}).email||'')+':'+kind+':'+action+':'+JSON.stringify(params||{})}
 function cget(k){try{var o=JSON.parse(localStorage.getItem(k)||'null');if(o&&Date.now()-o.t<30*864e5)return o}catch(e){}return null}
 function cset(k,d){
@@ -325,26 +326,34 @@ function cset(k,d){
 function ckeys(){var a=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('qlct_c:')===0)a.push(k)}}catch(e){}return a}
 /* đầy bộ nhớ: xóa một nửa bản lưu cũ nhất */
 function cdon(){var a=ckeys().map(function(k){var o=cget(k);return {k:k,t:o?o.t:0}}).sort(function(x,y){return x.t-y.t});a.slice(0,Math.ceil(a.length/2)).forEach(function(x){try{localStorage.removeItem(x.k)}catch(e){}})}
-function cxoa(kind,giuME){ckeys().forEach(function(k){var p=k.split(':');if((!kind||p[2]===kind)&&!(giuME&&p[3]==='ME'))try{localStorage.removeItem(k)}catch(e){}})}
+/* NV_DS, BDR_DS: khi ghi dữ liệu KHÔNG xóa bản lưu mà đánh dấu cũ (cu) – vẫn hiện ngay, đồng bộ ngầm rồi vẽ lại (05/12/2026) */
+var GIU_CU={NV_DS:1,BDR_DS:1};
+function cxoa(kind,giuME){ckeys().forEach(function(k){var p=k.split(':');if((!kind||p[2]===kind)&&!(giuME&&p[3]==='ME'))try{
+  if(kind&&GIU_CU[p[3]]){var o=cget(k);if(o){o.cu=1;localStorage.setItem(k,JSON.stringify(o));return}}
+  localStorage.removeItem(k)}catch(e){}})}
 function dongBoHien(){var n=$('sync');if(n)n.style.display=PENDING>0?'':'none'}
 function callView(action,params){
   if(KHACH_MA||XEM_THU)return call(action,params);
-  var k=ckey('v',action,params),hit=cget(k),okFns=[],errFns=[],v1=-1,my=LATEST[action]=(LATEST[action]||0)+1;
-  var obj={then:function(f){okFns.push(f);return obj},catch:function(f){errFns.push(f);return obj}};
+  var k=ckey('v',action,params),hit=cget(k),okFns=[],errFns=[],ttFns=[],v1=-1,my=LATEST[action]=(LATEST[action]||0)+1;
+  var obj={then:function(f){okFns.push(f);return obj},catch:function(f){errFns.push(f);return obj},
+    /* tt(f): f('luu', thời điểm lưu, cũ?) khi hiện bản lưu; f('xong', thời điểm, kết quả); f('loi', lỗi) khi đã hiện bản lưu mà không đồng bộ được */
+    tt:function(f){ttFns.push(f);return obj}};
   function fire(d){okFns.forEach(function(f){f(d)})}
+  function bao(a,b,c){ttFns.forEach(function(f){try{f(a,b,c)}catch(e){}})}
   setTimeout(function(){
-    if(hit){fire(hit.d);v1=VIEW}
+    if(hit){fire(hit.d);v1=VIEW;bao('luu',hit.t,!!hit.cu)}
     PENDING++;dongBoHien();
     call(action,params).then(function(r){
       PENDING--;dongBoHien();
       if(r&&r.ok)cset(k,r);
       var s1=hit?JSON.stringify(hit.d):'';
+      if(hit&&VIEW===v1&&LATEST[action]===my)bao(r&&r.ok?'xong':'loi',r&&r.ok?Date.now():new Error((r&&r.message)||'Lỗi'),r);
       if(hit&&JSON.stringify(r)===s1)return;
       if(hit&&(VIEW!==v1||LATEST[action]!==my))return;      // người dùng đã chuyển màn hình / đã tải lại
       var y=window.scrollY;fire(r);if(hit)setTimeout(function(){window.scrollTo(0,y)},0);
     }).catch(function(e){
       PENDING--;dongBoHien();
-      if(!hit)errFns.forEach(function(f){f(e)});
+      if(!hit)errFns.forEach(function(f){f(e)});else if(VIEW===v1&&LATEST[action]===my)bao('loi',e);
     });
   },0);
   return obj;
@@ -360,12 +369,12 @@ function callCfg(action,apply){
 function taiSan(){
   if(!navigator.onLine)return;
   var t=new Date(),th=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2);
-  var ds=[['c','NK_CAUHINH',{}],['c','NV_CAUHINH',{}],['v','LICH_THANG',{thang:th,pham:'toi'}],['v','CM_LAY',{thang:th}]];
+  var ds=[['c','NK_CAUHINH',{}],['c','NV_CAUHINH',{}],['v','LICH_THANG',{thang:th,pham:'toi'}],['v','CM_LAY',{thang:th}],['v','NV_DS',{tatCa:false,nguoi:'',trangThai:''}]];
   (function next(i){
     if(i>=ds.length)return;
     var x=ds[i],k=ckey(x[0],x[1],x[2]),o=cget(k);
-    if(o&&Date.now()-o.t<15*60000)return next(i+1);
-    call(x[1],x[2]).then(function(r){if(r&&r.ok)cset(k,r);next(i+1)}).catch(function(){});
+    if(o&&!o.cu&&Date.now()-o.t<15*60000)return next(i+1);
+    call(x[1],x[2]).then(function(r){if(r&&r.ok){cset(k,r);if(x[1]==='NV_DS')nvTaiDiem(r.ds)}next(i+1)}).catch(function(){});
   })(0);
 }
 
@@ -373,14 +382,21 @@ function taiSan(){
    Ghi nhật ký / đăng ký nghỉ (NK_LUU) và hoạt động chuyên môn (CM_LUU) khi mất mạng được giữ trên máy,
    tự gửi khi có mạng. Mỗi mục có mã cid để máy chủ không ghi trùng nếu phải gửi lại. */
 var HANG_CHO_ACT={NK_LUU:1,CM_LUU:1},DANG_GUI=false;
+/* nhiệm vụ: lưu vào hàng chờ trên máy NGAY rồi gửi ngầm (05/12/2026) – không phải chờ máy chủ */
+var NV_HC={NV_GIAO:1,NV_TUTHEM:1,NV_SUA:1};
+function luuNen(action,params){
+  params.cid=params.cid||Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  var r=xepHangCho(action,params);setTimeout(function(){dongBo()},30);return r;
+}
 function qkey(){return 'qlct_q:'+((phien()||{}).email||'')}
 function hangCho(){try{return JSON.parse(localStorage.getItem(qkey())||'[]')}catch(e){return []}}
 function luuHangCho(a){try{localStorage.setItem(qkey(),JSON.stringify(a))}catch(e){alert('Bộ nhớ máy đầy, không lưu được mục chờ gửi.')}hangChoHien()}
-function xepHang(action,params){
+/* (05/12/2026) đổi tên từ xepHang – trùng tên với hàm xếp ô nhập xepHang(box,items) nên hàng chờ không chạy */
+function xepHangCho(action,params){
   var a=hangCho();
   if(!a.some(function(x){return x.id===params.cid}))a.push({id:params.cid,action:action,params:params,t:Date.now(),loi:''});
   luuHangCho(a);
-  var n=action==='NK_LUU'?(params.ngay||[]).length*(Array.isArray(params.nhap)&&params.nhap.length?params.nhap.length:1):(params.ngay||[]).length;
+  var n=NV_HC[action]?((params.nhan||[]).length||1):action==='NK_LUU'?(params.ngay||[]).length*(Array.isArray(params.nhap)&&params.nhap.length?params.nhap.length:1):(params.ngay||[]).length;
   return {ok:true,offline:true,soDong:n,soNgay:n,ma:[],canhBao:[]};
 }
 function hangChoHien(){
@@ -391,6 +407,7 @@ function hangChoHien(){
 function thongBao(t,ms){var x=el('div',{class:'toast',text:t});document.body.appendChild(x);setTimeout(function(){x.remove()},ms||3500)}
 function moTaMuc(x){
   var p=x.params,ng=(p.ngay||[]).map(fmtVN).join(', ');
+  if(NV_HC[x.action])return (x.action==='NV_SUA'?'Sửa nhiệm vụ: ':x.action==='NV_TUTHEM'?'Thêm việc được giao: ':'Giao việc: ')+nvMoTaP(p);
   if(x.action==='NK_LUU')return (p.hd||'Nhật ký')+' · '+ng+' · '+(p.buoi||'')+(Array.isArray(p.nhap)&&p.nhap.length?' · cho: '+p.nhap.join(', '):(p.nhap?' · cho: '+p.nhap:''))+(p.dd?' · 📍 '+p.dd:'');
   return 'Chuyên môn: "'+(p.hd||p.nd||'')+'" · '+ng+' · '+(p.buoi||'');
 }
@@ -401,7 +418,13 @@ function dongBo(cb){
   if(!a.length){if(cb)cb();return}
   DANG_GUI=true;PENDING++;dongBoHien();var ok=0;
   (function next(i){
-    if(i>=a.length){DANG_GUI=false;PENDING--;dongBoHien();hangChoHien();if(ok)thongBao('Đã gửi '+ok+' mục ghi khi mất mạng.');if(cb)cb();return}
+    if(i>=a.length){DANG_GUI=false;PENDING--;dongBoHien();hangChoHien();
+      var chiNv=a.every(function(x){return NV_HC[x.action]});
+      if(ok)thongBao(chiNv?'Đã đồng bộ '+ok+' nhiệm vụ lên máy chủ.':'Đã gửi '+ok+' mục chờ gửi.');
+      if(a.some(function(x){return NV_HC[x.action]}))nvSauDongBo();
+      var con=hangCho().filter(function(x){return !x.loi&&!a.some(function(y){return y.id===x.id})});   // mục mới thêm trong lúc gửi
+      if(con.length&&navigator.onLine)setTimeout(function(){dongBo()},300);
+      if(cb)cb();return}
     var x=a[i];
     call(x.action,x.params,true).then(function(r){
       var q=hangCho(),k=q.findIndex(function(y){return y.id===x.id});
@@ -409,7 +432,7 @@ function dongBo(cb){
       if(r&&r.ok){if(k>=0)q.splice(k,1);ok++}
       else if(k>=0){q[k].loi=(r&&r.message)||'Máy chủ từ chối.';if(r&&r.trung)q[k].loi+=' '+r.trung.map(function(t){return t.ten+' '+fmtVN(t.ngay)+' '+t.buoi+' ('+t.hd+')'}).join('; ')}
       luuHangCho(q);next(i+1);
-    }).catch(function(){DANG_GUI=false;PENDING--;dongBoHien();if(cb)cb()});      // mất mạng giữa chừng: thử lại sau
+    }).catch(function(){DANG_GUI=false;PENDING--;dongBoHien();if(navigator.onLine)setTimeout(function(){dongBo()},30000);if(cb)cb()});      // mất mạng giữa chừng: thử lại sau 30 giây
   })(0);
 }
 window.addEventListener('online',function(){setTimeout(function(){dongBo()},1500)});
@@ -2088,15 +2111,15 @@ function nvForm(body,edit,tu){
     if(kh){p.thang=khThang.value;p.dot=khDot.value;p.tk=khTk.value;p.tu=khTu.value;p.den=khDen.value;p.ten='';p.han='';
       if(!edit||!edit.tuNhap||edit.loai===NVCFG.loaiKh){delete p.giao;if(!edit||edit.loai===NVCFG.loaiKh)p.nguoiGiao=edit?edit.nguoiGiao:''}}
     if(edit)p.ma=edit.ma;
-    btn.disabled=true;btn.textContent='Đang lưu…';
-    call(edit?'NV_SUA':(tu?'NV_TUTHEM':'NV_GIAO'),p).then(function(r){
-      btn.disabled=false;btn.textContent=lbl;
-      if(r&&r.ok){
-        if(edit){nvRender('ds');return}
-        msg.appendChild(el('div',{class:'ok'},[el('b',{text:tu?'Đã thêm nhiệm vụ.':'Đã giao '+r.soDong+' nhiệm vụ.'}),null,
-          el('p',{},[el('button',{class:'s',text:tu?'Thêm tiếp':'Giao tiếp',onclick:function(){nvRender(tu?'tu':'giao')}}),' ',el('button',{class:'s',text:'Xem danh sách',onclick:function(){nvRender('ds')}})])]));
-      }else msg.appendChild(el('div',{class:'bad',text:(r&&r.message)||'Không lưu được.'}));
-    }).catch(function(e){btn.disabled=false;btn.textContent=lbl;msg.appendChild(el('div',{class:'bad',text:errMsg(e)}))});
+    /* 05/12/2026: kiểm tra nhanh trên máy rồi lưu vào hàng chờ, gửi ngầm lên máy chủ */
+    var loi=!p.loai?'Chọn loại nhiệm vụ.':!ns.length?'Chọn người nhận.':kh?(!p.thang?'Chọn tháng kế hoạch.':!(Number(p.dot)>=1)?'Nhập số đợt (từ 1).':!String(p.tk||'').trim()?'Nhập tiểu khu.':''):(!String(p.ten||'').trim()?'Nhập tên nhiệm vụ.':!p.han?'Chọn hạn hoàn thành.':'');
+    if(loi){msg.appendChild(el('div',{class:'bad',text:loi}));return}
+    var r0=luuNen(edit?'NV_SUA':(tu?'NV_TUTHEM':'NV_GIAO'),p);
+    if(edit){thongBao('Đã lưu thay đổi trên máy – đang đồng bộ lên máy chủ.');nvRender('ds');return}
+    msg.appendChild(el('div',{class:'ok'},[el('b',{text:(tu?'Đã thêm nhiệm vụ':'Đã giao '+r0.soDong+' nhiệm vụ')+' (lưu trên máy).'}),
+      el('div',{class:'mut',text:navigator.onLine===false?'📴 Đang mất mạng – ứng dụng tự gửi lên máy chủ khi có mạng.':'⟳ Đang đồng bộ lên máy chủ ở chế độ nền, không cần chờ.'}),
+      el('p',{},[el('button',{class:'s',text:tu?'Thêm tiếp':'Giao tiếp',onclick:function(){nvRender(tu?'tu':'giao')}}),' ',el('button',{class:'s',text:'Xem danh sách',onclick:function(){nvRender('ds')}})])]));
+    btn.disabled=true;setTimeout(function(){btn.disabled=false},1500);   // tránh bấm 2 lần
   }
   tenBox.appendChild(tenLb);tenBox.appendChild(ten);
   var nodes=[el('label',{class:'l'},['Loại nhiệm vụ ',el('i',{text:'*'})]),loaiHang,bdrBox,tenBox,khBox,slBox,hdBox];
@@ -2149,11 +2172,15 @@ function nvList(body){
     ctr.push(el('label',{class:'l',text:'Phạm vi'}),tatCa,el('label',{class:'l',text:'Lọc theo người'}),nguoi);
   }
   ctr.push(el('label',{class:'l',text:'Trạng thái'}),tt,el('p',{},[el('button',{class:'p',text:'Xem',onclick:load})]));
-  body.appendChild(el('div',{class:'card'},ctr));body.appendChild(list);
+  var dbo=el('div',{class:'nvdb'}),cho=el('div',{});
+  body.appendChild(el('div',{class:'card'},ctr));body.appendChild(dbo);body.appendChild(cho);body.appendChild(list);
+  NV_VIEW=VIEW;NV_LOAD=load;
   function load(){
-    list.innerHTML='';list.appendChild(msgCard('Đang tải…'));
-    callView('NV_DS',{tatCa:tatCa?!!tatCa.value:false,nguoi:nguoi?nguoi.value:'',trangThai:tt.value}).then(function(r){
-      list.innerHTML='';
+    list.innerHTML='';list.appendChild(msgCard('Đang tải…'));dbo.innerHTML='';nvChoVe(cho);
+    callView('NV_DS',{tatCa:tatCa?!!tatCa.value:false,nguoi:nguoi?nguoi.value:'',trangThai:tt.value}).tt(function(a,b,c){
+      dongBoDong(dbo,a,b,c,load);
+    }).then(function(r){
+      list.innerHTML='';nvChoVe(cho);if(r&&r.ok)nvTaiDiem(r.ds);
       if(!r||!r.ok){list.appendChild(msgCard((r&&r.message)||'Lỗi',true));return}
       list.appendChild(el('p',{class:'mut',text:r.tong+' nhiệm vụ'}));
       if(!r.ds.length)list.appendChild(el('div',{class:'card mut',text:'Không có nhiệm vụ nào.'}));
@@ -2182,9 +2209,51 @@ function nvList(body){
         if(btns.length)kids.push(el('div',{class:'btns'},btns));
         list.appendChild(el('div',{class:'item '+cls},kids));
       });
-    }).catch(function(e){list.innerHTML='';list.appendChild(msgCard('Lỗi: '+errMsg(e),true))});
+    }).catch(function(e){list.innerHTML='';list.appendChild(msgCard(navigator.onLine===false?'📴 Không có mạng và máy chưa lưu danh sách này. Mở lại khi có mạng để tải lần đầu (sau đó xem được khi mất sóng).':'Lỗi: '+errMsg(e),true,[retry(load)]))});
   }
   load();
+}
+/* ---- nhiệm vụ lưu trên máy, chờ đồng bộ (05/12/2026) ---- */
+var NV_VIEW=-1,NV_LOAD=null;
+function nvMoTaP(p){
+  if(p.thang&&!p.ten)return 'Kế hoạch tuần tra rừng tháng '+String(p.thang).split('-').reverse().join('/')+': '+p.dot+' đợt, TK '+p.tk;
+  return (p.ten||'')+(p.han?' · hạn '+fmtVN(p.han):'')+((p.nhan||[]).length?' · '+p.nhan.join(', '):'');
+}
+function nvChoVe(box){
+  box.innerHTML='';
+  hangCho().filter(function(x){return NV_HC[x.action]}).forEach(function(x){
+    var p=x.params,ten=p.thang&&!p.ten?nvMoTaP(p):p.ten;
+    box.appendChild(el('div',{class:'item '+(x.loi?'st-bad':'st-doing')},[el('div',{class:'hd',text:ten}),
+      el('div',{},[el('span',{class:'chip '+(x.loi?'st-bad':'st-doing'),text:x.loi?'⚠️ Máy chủ không nhận':'⏳ Chờ đồng bộ'}),el('span',{class:'chip',text:x.action==='NV_SUA'?'Sửa':x.action==='NV_TUTHEM'?'Tự thêm':'Giao việc'})]),
+      p.han?el('div',{class:'mut',text:'Hạn: '+fmtVN(p.han)}):null,
+      (p.nhan||[]).length?el('div',{class:'mut',text:'Người nhận: '+p.nhan.join(', ')+((p.cung||[]).length?' · Phối hợp: '+p.cung.join(', '):'')}):null,
+      el('div',{class:'mut',text:'Lưu trên máy lúc '+gioNgay(x.t)}),
+      x.loi?el('div',{class:'err',text:x.loi}):null,
+      x.loi?el('div',{class:'btns'},[el('button',{class:'s',text:'Gửi lại',onclick:function(){var q=hangCho();q.forEach(function(y){if(y.id===x.id)y.loi=''});luuHangCho(q);nvChoVe(box);dongBo()}}),
+        el('button',{class:'d',text:'Bỏ',onclick:function(){if(!confirm('Bỏ nhiệm vụ chưa đồng bộ này?'))return;luuHangCho(hangCho().filter(function(y){return y.id!==x.id}));nvChoVe(box)}})]):null]));
+  });
+}
+/* sau khi gửi xong hàng chờ: đang mở danh sách nhiệm vụ thì tải lại tình trạng */
+function nvSauDongBo(){if(NV_LOAD&&NV_VIEW===VIEW)NV_LOAD()}
+/* dòng trạng thái: đang xem bản lưu trên máy / đang đồng bộ / đã đồng bộ / mất mạng */
+function gioNgay(t){var d=new Date(t),z=function(n){return ('0'+n).slice(-2)};return z(d.getHours())+':'+z(d.getMinutes())+' '+z(d.getDate())+'/'+z(d.getMonth()+1)}
+function dongBoDong(o,a,b,c,lai){
+  o.innerHTML='';o.className='nvdb '+a;o.style.display='';
+  if(a==='luu')o.appendChild(el('span',{text:'💾 Bản lưu trên máy lúc '+gioNgay(b)+(navigator.onLine===false?' · 📴 không có mạng':' · ⟳ đang đồng bộ…')}));
+  else if(a==='xong'){o.appendChild(el('span',{text:'✔ Đã đồng bộ lúc '+gioNgay(b)}));setTimeout(function(){if(o.className==='nvdb xong')o.style.display='none'},4000)}
+  else{o.appendChild(el('span',{text:(navigator.onLine===false?'📴 Không có mạng – đang xem bản lưu trên máy':'⚠️ Chưa đồng bộ được ('+errMsg(b)+') – đang xem bản lưu trên máy')+' '}));if(lai)o.appendChild(el('button',{class:'s',text:'Thử lại',onclick:lai}))}
+}
+/* tải sẵn ngầm danh sách điểm biến động rừng của các nhiệm vụ để xem khi mất sóng */
+var NV_TAI_DIEM=0;
+function nvTaiDiem(ds){
+  if(navigator.onLine===false||!ds)return;
+  var a=ds.filter(function(e){return e.bdr}).slice(0,40),lan=++NV_TAI_DIEM;
+  (function next(i){
+    if(i>=a.length||lan!==NV_TAI_DIEM)return;
+    var k=ckey('v','BDR_DS',{ma:a[i].ma}),o=cget(k);
+    if(o&&!o.cu&&Date.now()-o.t<10*60000)return next(i+1);
+    call('BDR_DS',{ma:a[i].ma}).then(function(r){if(r&&r.ok)cset(k,r);next(i+1)}).catch(function(){});
+  })(0);
 }
 /* ---------- NẠP NHIỆM VỤ TỪ DANH SÁCH WORD / EXCEL (05/12/2026, quyền riêng NVDS) ----------
    File đọc ngay trên máy (không gửi file lên máy chủ): .xlsx (ZIPR + XML), .docx (bảng đầu tiên có dòng tiêu đề đúng mẫu).
@@ -2640,7 +2709,8 @@ function bdrONk(xaMacDinh){
 var BDRCFG={hienTrang:[],nguyenNhan:[],toiDaAnh:5};
 function bdrDsView(nv,back){
   show([msgCard('Đang tải danh sách điểm…')],back);
-  call('BDR_DS',{ma:nv.ma}).then(function(r){
+  var dbo=el('div',{class:'nvdb'}),lai0=function(){bdrDsView(nv,back)};
+  callView('BDR_DS',{ma:nv.ma}).tt(function(a,b,c){dongBoDong(dbo,a,b,c,lai0)}).then(function(r){
     if(!r||!r.ok){show([msgCard((r&&r.message)||'Lỗi',true)],back);return}
     BDRCFG={hienTrang:r.hienTrang||[],nguyenNhan:r.nguyenNhan||[],toiDaAnh:r.toiDaAnh||5};
     var xong=r.ds.filter(function(d){return d.xong}).length,lai=function(){bdrDsView(nv,back)};
@@ -2657,8 +2727,8 @@ function bdrDsView(nv,back){
         d.tt?el('div',{class:'hint',text:d.tt}):null,
         d.xong?el('div',{class:'mut',text:'✔ '+bdrLuc(d.luc)+' · '+d.hienTrang+(d.nguyenNhan?' – '+d.nguyenNhan:'')+(d.soAnh?' · 📷 '+d.soAnh:'')}):null]);
     });
-    show([dau].concat(ds.length?ds:[msgCard('Nhiệm vụ không có điểm nào.')]),back);
-  }).catch(function(e){show([msgCard('Lỗi: '+errMsg(e),true,[retry(function(){bdrDsView(nv,back)})])],back)});
+    show([dbo,dau].concat(ds.length?ds:[msgCard('Nhiệm vụ không có điểm nào.')]),back);
+  }).catch(function(e){show([msgCard(navigator.onLine===false?'📴 Không có mạng và máy chưa lưu danh sách điểm của nhiệm vụ này.':'Lỗi: '+errMsg(e),true,[retry(function(){bdrDsView(nv,back)})])],back)});
 }
 function bdrLuc(s){if(!s)return '';var p=String(s).split(' ');return (p[1]||'')+' ngày '+fmtVN(p[0])}
 /* ---- bản đồ: điểm cho bando.js (lọc theo quyền) và mở điểm khi chạm ---- */
