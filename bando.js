@@ -8,7 +8,7 @@
 (function(){
 'use strict';
 var BD=window.BD={};
-BD.PHIEN='05/12/2026 (g)';   // hiện ở cuối màn bản đồ – để biết điện thoại đã nhận bản mới chưa
+BD.PHIEN='05/12/2026 (i)';   // hiện ở cuối màn bản đồ – để biết điện thoại đã nhận bản mới chưa
 
 /* ---------- 1. TỌA ĐỘ: WGS84 ↔ VN-2000 (TM múi 3°, k0 = 0,9999, 7 tham số theo QĐ 05/2007/QĐ-BTNMT) ---------- */
 var A=6378137,F=1/298.257223563,E2=F*(2-F),EP2=E2/(1-E2),K0=0.9999,FE=500000;
@@ -483,11 +483,20 @@ BD.mo=function(){
   css();nap();tatGps();
   show([msgCard('Đang mở bản đồ…')],boot);
   taiDs().catch(function(e){DS_GOI=[];return []}).then(function(ds){
+    /* gói đã chọn lần trước không còn trong danh sách (đổi mã gói / xóa) → chọn gói khác: ưu tiên cùng xã */
+    var co=function(ma){return ds.some(function(g){return g.ma===ma})};
+    if(S.goi&&!co(S.goi)&&ds.length){var cu=(S.goiTen||''),nh=nhomGoi(ds),xa=cu?tachTenGoi({ten:cu}).xa:'';
+      var cungMa=ds.filter(function(g){return g.ma.toLowerCase().indexOf(S.goi.toLowerCase())===0})[0];   // tuong_duong → tuong_duong_htr…
+      S.goi=((nh[xa]||[])[0]||cungMa||ds[0]).ma;S.xem=null;luu(1)}
     if(!S.goi&&ds.length)S.goi=ds[0].ma;
     /* mở từ một điểm biến động rừng (index.html đặt window.BDR_TAM): chuyển bản đồ nền sang xã của điểm (nếu có gói) */
-    if(window.BDR_TAM&&ds.length){var k=xaKhoa(BDR_TAM.xa),nh=nhomGoi(ds),xs=Object.keys(nh).filter(function(x){return xaKhoa(x)===k})[0];
-      if(xs){var ma=(S.loaiXa||{})[xs],g=nh[xs].filter(function(x){return x.ma===ma})[0]||nh[xs][0];if(g.ma!==S.goi){S.goi=g.ma;S.xem=null}}}
-    return moGoi(S.goi).catch(function(e){thongBao(errMsg(e),5000);return null});
+    if(window.BDR_TAM&&ds.length){var k=xaKhoa(BDR_TAM.xa),nh2=nhomGoi(ds),xs=Object.keys(nh2).filter(function(x){return xaKhoa(x)===k})[0];
+      if(xs){var ma2=(S.loaiXa||{})[xs],g2=nh2[xs].filter(function(x){return x.ma===ma2})[0]||nh2[xs][0];if(g2.ma!==S.goi){S.goi=g2.ma;S.xem=null}}}
+    /* tải gói lỗi (file chưa có trên máy chủ…) → báo rồi thử gói khác trong danh sách, không để màn hình trống */
+    var thu=function(ma,da){return moGoi(ma).then(function(g){if(g){S.goi=ma;S.goiTen=g.g.nhomXa||g.g.ten;luu(1)}return g}).catch(function(e){
+      thongBao(errMsg(e)+(ds.length>1?' Đã chuyển sang bản đồ nền khác.':''),5000);da[ma]=1;
+      var k=ds.filter(function(g){return !da[g.ma]})[0];return k?thu(k.ma,da):null})};
+    return S.goi?thu(S.goi,{}):null;
   }).then(manXem);
 };
 
@@ -498,7 +507,7 @@ function manXem(){
   var nhom=nhomGoi(DS_GOI||[]),gHien=GOI?(DS_GOI||[]).filter(function(g){return g.ma===GOI.g.ma})[0]:null;
   var xaHien=gHien?gHien._xa:(GOI?tachTenGoi(GOI.g).xa:'');
   var chonGoi=function(ma,giuKhung){S.goi=ma;if(!giuKhung)S.xem=null;var g=(DS_GOI||[]).filter(function(x){return x.ma===ma})[0];if(g){(S.loaiXa||(S.loaiXa={}))[g._xa]=ma;if(giuKhung)S.loaiBd=g._loai}luu(1);
-    show([msgCard('Đang tải bản đồ nền…')],boot);moGoi(S.goi).catch(function(e){alert(errMsg(e));GOI=null}).then(manXem)};
+    var cu=GOI;show([msgCard('Đang tải bản đồ nền…')],boot);moGoi(S.goi).then(function(g2){if(g2){S.goiTen=g2.g.nhomXa||g2.g.ten;luu(1)}}).catch(function(e){alert(errMsg(e)+(cu?'\nVẫn dùng bản đồ nền đang mở.':''));GOI=cu;if(cu)S.goi=cu.g.ma;luu(1)}).then(manXem)};
   var sel=el('select',{title:'Xã',onchange:function(){
     if(!sel.value){chonGoi('');return}
     var ds=nhom[sel.value]||[],nho=(S.loaiXa||{})[sel.value];
