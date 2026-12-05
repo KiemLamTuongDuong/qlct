@@ -2,7 +2,7 @@
    Nạp khi bấm ô 🗺️ (index.html → bdHome). Dùng các hàm chung của index.html: el, show, $, boot, phien, thongBao, chiaSeFile, ZIPR.
    - Bản đồ nền: gói JSON theo xã trong thư mục bando/ của ứng dụng (xuất bằng QGIS/XuatGoiBanDo.py), tọa độ VN-2000 (mét).
      Service worker lưu gói vào bộ nhớ 'qlct-bando' → mở lại không cần mạng.
-   - Lớp nhập: GPX, KML, KMZ, GeoJSON, MIF (MapInfo). WGS84 tự đổi sang VN-2000 theo kinh tuyến trục của gói.
+   - Lớp nhập: ZIP (vTools), GPX, KML, KMZ, GeoJSON, SHP, MIF (MapInfo). WGS84 tự đổi sang VN-2000 theo kinh tuyến trục của gói.
    - Vị trí GPS chỉ hiện trên màn hình, KHÔNG đưa vào file xuất.
    - Biên tập: trang A4 (dọc/ngang) – tiêu đề 3 dòng, khung có tọa độ VN-2000, chú giải, thước tỷ lệ, thành phần tham gia → PDF / JPG. */
 (function(){
@@ -252,7 +252,7 @@ function docFile(file,dbf){
     if(/\.(geo)?json$/.test(ten))return docGeoJson(t);
     if(/\.mif$/.test(ten))return docMif(t);
     if(/<gpx/i.test(t))return docGpx(t);if(/<kml/i.test(t))return docKml(t);if(/^\s*\{/.test(t))return docGeoJson(t);
-    throw new Error('Chưa đọc được loại file này. Dùng GPX, KML, KMZ, GeoJSON, SHP (chọn cùng file .dbf) hoặc MIF.');
+    throw new Error('Chưa đọc được loại file này. Dùng ZIP (vTools), GPX, KML, KMZ, GeoJSON, SHP (chọn cùng file .dbf) hoặc MIF.');
   });
 }
 function xmlDoc(t){var d=new DOMParser().parseFromString(t,'application/xml');if(d.getElementsByTagName('parsererror').length)throw new Error('File hỏng (XML không hợp lệ).');return d}
@@ -525,7 +525,7 @@ function manXem(){
   function veDsLop(){
     dsLop.innerHTML='';
     dsLop.appendChild(el('div',{class:'gt',text:'Lớp đã nhập ('+S.lop.length+')'}));
-    if(!S.lop.length)dsLop.appendChild(el('div',{class:'hint',text:'Bấm "➕ Nhập file" để đưa đường tuần tra hoặc vùng vi phạm vào bản đồ: GPX, KML, KMZ, GeoJSON, SHP (chọn cả file .shp và .dbf cùng tên), MIF. Ghi track bằng ứng dụng GPS khác (vTools…) rồi xuất ra một trong các dạng này.'}));
+    if(!S.lop.length)dsLop.appendChild(el('div',{class:'hint',text:'Bấm "➕ Nhập file" để đưa đường tuần tra hoặc vùng vi phạm vào bản đồ: file ZIP xuất từ vTools (chọn thẳng file .zip, không cần giải nén), GPX, KML, KMZ, GeoJSON, SHP (chọn cả file .shp và .dbf cùng tên), MIF.'}));
     S.lop.forEach(function(L,i){
       var ck=el('input',{type:'checkbox'});ck.checked=L.hien!==false;ck.onchange=function(){L.hien=ck.checked;luu();ve()};
       dsLop.appendChild(el('div',{class:'ln'},[ck,el('span',{class:'sw',style:L.loai==='vung'?'background:'+hex2rgba(L.mau,0.35)+';border-color:'+L.mau:L.loai==='duong'?'background:'+L.mau+';height:5px':'background:'+L.mau+';border-radius:50%;width:14px;height:14px'}),
@@ -572,8 +572,30 @@ function veThuocManHinh(ctx,cv,s,dpr){var mpp=1/s,goal=110*dpr*mpp,b=[5,10,20,50
   ctx.fillText(d>=1000?(d/1000)+' km':d+' m',x+w+6*dpr,y)}
 
 /* hộp chọn đối tượng sau khi đọc file */
+/* file .zip (vTools xuất dạng nén): giải nén ngay trên máy, lấy các file đọc được (SHP+DBF, KML, KMZ, GPX, GeoJSON, MIF) */
+var DUOI_DOC=/\.(shp|dbf|kml|kmz|gpx|geojson|json|mif)$/i;
+function moZip(fs){
+  return Promise.all(fs.map(function(f){
+    if(!/\.zip$/i.test(f.name))return [f];
+    return f.arrayBuffer().then(function(b){
+      try{ZIPR.doc(b)}catch(e){throw new Error('File '+f.name+' không phải file zip hợp lệ.')}
+      return ZIPR.doc2(b).catch(function(){throw new Error('Trình duyệt chưa giải nén được '+f.name+' – hãy cập nhật Chrome.')});
+    }).then(function(a){
+      var ds=a.filter(function(x){return !/\/$/.test(x.n)&&!/(^|\/)(__MACOSX|\.)/.test(x.n)});
+      var lay=ds.filter(function(x){return DUOI_DOC.test(x.n)});
+      if(!lay.some(function(x){return !/\.dbf$/i.test(x.n)})){
+        var ten=ds.map(function(x){return x.n.split('/').pop()}).slice(0,8).join(', ');
+        throw new Error('Trong '+f.name+' không có file đọc được'+(ten?' (có: '+ten+(ds.length>8?'…':'')+')':'')+'. Khi xuất từ vTools hãy chọn dạng SHP, KML, GPX hoặc GeoJSON (chưa đọc được TAB, DXF).');
+      }
+      return lay.map(function(x){return new File([x.d],x.n.split('/').pop())});
+    });
+  })).then(function(kq){return [].concat.apply([],kq)});
+}
 function nhapFile(fs,xong){
   if(!fs.length)return;
+  if(fs.some(function(f){return /\.zip$/i.test(f.name)})){
+    moZip(fs).then(function(a){nhapFile(a,xong)}).catch(function(e){alert('Không đọc được file: '+errMsg(e))});return;
+  }
   var goc=function(f){return f.name.replace(/\.[^.]+$/,'').toLowerCase()},dbf={};
   fs.forEach(function(f){if(/\.dbf$/i.test(f.name))dbf[goc(f)]=f});
   var phu=fs.filter(function(f){return /\.(dbf|shx|prj|cpg|qix|sbn|sbx)$/i.test(f.name)});
@@ -896,5 +918,5 @@ function pdfTuJpg(jpg,w,h,wmm,hmm){
   return new Blob(parts,{type:'application/pdf'});
 }
 BD._t={gps:function(){return {GPS:GPS,dangBat:GPS_ID!==null,soNghe:GPS_NGHE.length}},veTrang:veTrang,boCuc:boCuc,giaiMa:giaiMa,docGpx:docGpx,docKml:docKml,docGeoJson:docGeoJson,docMif:docMif,themLop:themLop,tuDien:tuDien,vuaTrang:vuaTrang,
-  S:function(){return S},datGoi:function(g){GOI=giaiMa(g)},nap:nap,pdfTuJpg:pdfTuJpg,loTai:loTai,manBienTap:function(){manBienTap()},manXem:function(){manXem()}};
+  moZip:moZip,nhapFile:nhapFile,S:function(){return S},datGoi:function(g){GOI=giaiMa(g)},nap:nap,pdfTuJpg:pdfTuJpg,loTai:loTai,manBienTap:function(){manBienTap()},manXem:function(){manXem()}};
 })();
