@@ -8,7 +8,7 @@
 (function(){
 'use strict';
 var BD=window.BD={};
-BD.PHIEN='05/12/2026 (c)';   // hiện ở cuối màn bản đồ – để biết điện thoại đã nhận bản mới chưa
+BD.PHIEN='05/12/2026 (f)';   // hiện ở cuối màn bản đồ – để biết điện thoại đã nhận bản mới chưa
 
 /* ---------- 1. TỌA ĐỘ: WGS84 ↔ VN-2000 (TM múi 3°, k0 = 0,9999, 7 tham số theo QĐ 05/2007/QĐ-BTNMT) ---------- */
 var A=6378137,F=1/298.257223563,E2=F*(2-F),EP2=E2/(1-E2),K0=0.9999,FE=500000;
@@ -54,7 +54,7 @@ var TT_TEN={TXG:'Rừng gỗ tự nhiên lá rộng thường xanh giàu',TXB:'R
   TG:'Rừng gỗ trồng',TTN:'Rừng tre nứa trồng',DTTS:'Đất đã trồng chưa thành rừng',DTR:'Đất trống',DTK:'Đất khác',TXDP:'Rừng gỗ tự nhiên núi đá phục hồi',TXDK:'Rừng gỗ tự nhiên núi đá nghèo kiệt',
   DT1:'Đất trống (không có cây tái sinh)',DT2:'Đất có cây gỗ tái sinh',MN:'Mặt nước',NN:'Đất nông nghiệp'};
 function khoa(){return 'qlct_bd:'+((phien()||{}).email||'')}
-function macDinh(){return {goi:'',xem:null,lop:[],chu:[],bt:{loai:'tt',d1:'',d2:'',d3:'',ttg:'',coKy:true,kho:'doc',tyLe:0,cx:null,cy:null,N:10000,
+function macDinh(){return {goi:'',xem:null,xemLo:false,lop:[],chu:[],bt:{loai:'tt',d1:'',d2:'',d3:'',ttg:'',coKy:true,kho:'doc',tyLe:0,cx:null,cy:null,N:10000,
   luoi:true,nhanTk:true,nhanKh:true,nhanDh:true,nhanLo:false,cgLo:true,cgTk:true,cgMau:false,thuoc:true,bac:true,vtCg:'dt',tuSua:{}}}}
 function nap(){try{S=JSON.parse(localStorage.getItem(khoa())||'null')}catch(e){S=null}
   var d=macDinh();if(!S||typeof S!=='object')S=d;Object.keys(d).forEach(function(k){if(S[k]===undefined)S[k]=d[k]});
@@ -96,7 +96,7 @@ function giaiMa(g){
       if(L.loai==='vung'){
         var rings=[],pt=m.to[k]||(m.to[k]=new Path2D()),vk=JSON.stringify([ky.s,ky.w]),pv=m.vien[vk]||(m.vien[vk]={k:ky,p:new Path2D()});
         f[1].forEach(function(poly){poly.forEach(function(r){var a=dec(r,0,0);rings.push(a);if(ky.f)vong(pt,a,1);if(ky.s)vong(pv.p,a,1)})});
-        if(L.lo){var bb=hop(rings);o.lo.push({r:rings,bb:bb,tt:L.tt[i]})}
+        if(L.lo){var bb=hop(rings);o.lo.push({r:rings,bb:bb,tt:L.tt[i],cot:L.cot||null,tc:L.tc?L.tc[i]:null})}
       }else if(L.loai==='duong'){
         var dk=JSON.stringify([ky.s,ky.w,ky.d]),pd=m.duong[dk]||(m.duong[dk]={k:ky,p:new Path2D()});
         f[1].forEach(function(r){vong(pd.p,dec(r,0,0),0)});
@@ -159,6 +159,8 @@ function veBanDo(ctx,vp,o){
   }
   S.lop.forEach(function(L){if(L.hien!==false)veLop(ctx,L,X,Y,mm)});
   if(o.chu)S.chu.forEach(function(c){veChu(ctx,c,X,Y,mm)});
+  if(o.sang&&GOI){ctx.save();ctx.beginPath();o.sang.r.forEach(function(a){for(var i=0;i<a.length;i+=2)ctx[i?'lineTo':'moveTo'](X(a[i]+GOI.ox),Y(a[i+1]+GOI.oy));ctx.closePath()});
+    ctx.fillStyle='rgba(255,230,0,.25)';ctx.fill('evenodd');ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.lineWidth=5*(o.dpr||1);ctx.stroke();ctx.strokeStyle='#e00000';ctx.lineWidth=2.5*(o.dpr||1);ctx.stroke();ctx.restore()}
   if(o.gps&&GPS.e){var gx=X(GPS.e),gy=Y(GPS.n);ctx.fillStyle='rgba(30,120,255,.15)';ctx.beginPath();ctx.arc(gx,gy,Math.max(GPS.acc*s,0),0,7);ctx.fill();
     ctx.fillStyle='#1e78ff';ctx.strokeStyle='#fff';ctx.lineWidth=2.5*o.dpr;ctx.beginPath();ctx.arc(gx,gy,7*o.dpr,0,7);ctx.fill();ctx.stroke()}
   if(o.cham){var cx=X(o.cham.e),cy=Y(o.cham.n),r=9*o.dpr;ctx.strokeStyle='#d00';ctx.lineWidth=2*o.dpr;ctx.beginPath();
@@ -465,8 +467,10 @@ function moiKhung(fn){var cho=false;return function(){if(cho)return;cho=true;req
 var CSS_DA=false;
 function css(){if(CSS_DA)return;CSS_DA=true;var s=document.createElement('style');s.textContent=
   'main.bd{max-width:none;padding:0}.bdbar{display:flex;gap:6px;padding:8px;flex-wrap:wrap;align-items:center;background:#fff;border-bottom:1px solid var(--line)}'+
-  '.bdbar select{flex:1;min-width:150px;padding:8px}.bdbar button{padding:8px 10px}.bdcv{display:block;width:100%;touch-action:none;background:#eef2ef}'+
+  '.bdbar select{flex:1;min-width:150px;padding:8px}.bdbar select.bdloai{min-width:140px}.bdbar button{padding:8px 10px}.bdcv{display:block;width:100%;touch-action:none;background:#eef2ef}'+
   '.bdinfo{background:#fff;border-top:1px solid var(--line);padding:6px 10px;font-size:15px;line-height:1.35}.bdinfo b{color:var(--g)}.bdinfo .mut{font-size:13px}'+
+  '.bdlo{margin:6px 0;border:1px solid #e0b400;background:#fffbe6;border-radius:8px;padding:6px 8px}.bdlot{font-weight:600;margin-bottom:2px}'+
+  '.bdlo table{border-collapse:collapse;width:100%;font-size:14px}.bdlo td{padding:2px 4px;border-top:1px solid #f0e2a8;vertical-align:top}.bdlo td:first-child{color:var(--mut);width:42%}'+
   '.bdlop{padding:10px}.bdlop .ln{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}.bdlop .ln .tn{flex:1;min-width:0}'+
   '.bdlop .sw{width:26px;height:16px;border-radius:3px;flex:none;border:1px solid #999}.bdbt{max-width:900px;margin:0 auto;padding:10px}'+
   '.bdtrang{display:block;max-width:100%;touch-action:none;box-shadow:0 1px 6px rgba(0,0,0,.25);background:#fff}'+
@@ -486,14 +490,31 @@ BD.mo=function(){
 
 function manXem(){
   css();
-  var sel=el('select',{onchange:function(){S.goi=sel.value;S.xem=null;luu(1);show([msgCard('Đang tải bản đồ nền…')],boot);
-    moGoi(S.goi).catch(function(e){alert(errMsg(e));GOI=null}).then(manXem)}},[el('option',{value:'',text:DS_GOI&&DS_GOI.length?'— Không dùng bản đồ nền —':'(chưa có bản đồ nền)'})]);
-  (DS_GOI||[]).forEach(function(g){sel.appendChild(el('option',{value:g.ma,text:g.ten}))});sel.value=GOI?GOI.g.ma:'';
-  var cv=el('canvas',{class:'bdcv'}),info=el('div',{class:'bdinfo'}),cham=null;
+  /* chọn bản đồ nền: ô 1 = xã, ô 2 = loại bản đồ của xã (hiện trạng, thiết kế BVR, DVMTR, quy hoạch…) – ô 2 chỉ hiện khi xã có từ 2 loại.
+     Đổi xã: lấy loại đã dùng lần trước ở xã đó (S.loaiXa), không có thì loại cùng tên vừa chọn (S.loaiBd), không có nữa thì loại đầu. */
+  var nhom=nhomGoi(DS_GOI||[]),gHien=GOI?(DS_GOI||[]).filter(function(g){return g.ma===GOI.g.ma})[0]:null;
+  var xaHien=gHien?gHien._xa:(GOI?tachTenGoi(GOI.g).xa:'');
+  var chonGoi=function(ma,giuKhung){S.goi=ma;if(!giuKhung)S.xem=null;var g=(DS_GOI||[]).filter(function(x){return x.ma===ma})[0];if(g){(S.loaiXa||(S.loaiXa={}))[g._xa]=ma;if(giuKhung)S.loaiBd=g._loai}luu(1);
+    show([msgCard('Đang tải bản đồ nền…')],boot);moGoi(S.goi).catch(function(e){alert(errMsg(e));GOI=null}).then(manXem)};
+  var sel=el('select',{title:'Xã',onchange:function(){
+    if(!sel.value){chonGoi('');return}
+    var ds=nhom[sel.value]||[],nho=(S.loaiXa||{})[sel.value];
+    var g=ds.filter(function(x){return x.ma===nho})[0]||ds.filter(function(x){return x._loai===S.loaiBd})[0]||ds[0];if(g)chonGoi(g.ma)}},
+    [el('option',{value:'',text:DS_GOI&&DS_GOI.length?'— Không dùng bản đồ nền —':'(chưa có bản đồ nền)'})]);
+  Object.keys(nhom).forEach(function(x){sel.appendChild(el('option',{value:x,text:x}))});sel.value=GOI&&nhom[xaHien]?xaHien:'';
+  var selLoai=null;
+  if(GOI&&nhom[xaHien]&&nhom[xaHien].length>1){
+    selLoai=el('select',{class:'bdloai',title:'Loại bản đồ',onchange:function(){chonGoi(selLoai.value,true)}},
+      nhom[xaHien].map(function(g){return el('option',{value:g.ma,text:g._loai})}));
+    selLoai.value=GOI.g.ma;
+  }
+  var cv=el('canvas',{class:'bdcv'}),info=el('div',{class:'bdinfo'}),cham=null,nutMat;
   var oFile=el('input',{type:'file',multiple:'multiple',style:'display:none',
     onchange:function(){var fs=[].slice.call(oFile.files);oFile.value='';nhapFile(fs,function(){ve();veDsLop();vuaKhung()})}});
-  var bar=el('div',{class:'bdbar'},[sel,
+  var bar=el('div',{class:'bdbar'},[sel,selLoai,
     el('button',{class:'s',text:'📍',title:'Về vị trí của tôi',onclick:function(){if(GPS.e){V.cx=GPS.e;V.cy=GPS.n;if(V.s<0.5)V.s=1;ve();luuXem()}else thongBao(GPS.loi||'Đang chờ GPS…',3000)}}),
+    nutMat=el('button',{class:S.xemLo?'p':'s',text:'👁 Lô',title:'Bật/tắt xem thông tin lô',onclick:function(){S.xemLo=!S.xemLo;luu();nutMat.className=S.xemLo?'p':'s';
+      if(S.xemLo&&!cham)thongBao('Chạm vào lô trên bản đồ để xem thông tin.',2500);ve()}}),
     el('button',{class:'s',text:'🎯 Đo điểm',onclick:function(){doDiem(function(k){cham={e:k.e,n:k.n,acc:k.acc,so:k.so};V.cx=k.e;V.cy=k.n;if(V.s<1)V.s=2;ve();luuXem();themDiemDo(k)})}}),
     el('button',{class:'s',text:'➕ Nhập file',onclick:function(){oFile.click()}}),
     el('button',{class:'p',text:'🖨️ Biên tập & in',onclick:manBienTap}),nutLamMoi(function(){S.xem=null;manXem()}),oFile]);
@@ -502,15 +523,16 @@ function manXem(){
   $('app').className='bd';
   var V=S.xem;
   var dprNow=Math.min(window.devicePixelRatio||1,2.5);
-  /* khung bản đồ cao khoảng 55% màn hình (máy tính 75%) để còn chỗ vuốt trang xuống danh sách lớp; tính theo cỡ chữ (zoom) đang dùng */
-  var coKhung=function(){var z=heZoom(cv),r=cv.getBoundingClientRect(),vh=window.innerHeight,hp=Math.max(240,Math.round(vh*(window.innerWidth>=980?0.75:0.55)));
+  /* khung bản đồ cao khoảng 55% màn hình (máy tính 75%) trừ 1 cm để còn chỗ vuốt trang xuống danh sách lớp; tính theo cỡ chữ (zoom) đang dùng */
+  var coKhung=function(){var z=heZoom(cv),r=cv.getBoundingClientRect(),vh=window.innerHeight,hp=Math.max(220,Math.round(vh*(window.innerWidth>=980?0.75:0.55))-38);
     cv.style.height=Math.round(hp/z)+'px';cv.width=Math.round(r.width*dprNow);cv.height=Math.round(hp*dprNow)};
   coKhung();
   var vuaKhung=function(){var b=hopLop(S.lop)||(GOI?[GOI.g.bbox[0],GOI.g.bbox[1],GOI.g.bbox[2],GOI.g.bbox[3]]:null);if(!b){V={cx:500000,cy:2130000,s:0.02};return}
     V={cx:(b[0]+b[2])/2,cy:(b[1]+b[3])/2,s:Math.min(cv.width/Math.max(50,b[2]-b[0]),cv.height/Math.max(50,b[3]-b[1]))*0.88};ve();luuXem()};
   var luuXem=function(){S.xem=V;luu()};
   var ve=function(nhanh){var ctx=cv.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
-    veBanDo(ctx,{x:0,y:0,w:cv.width,h:cv.height,cx:V.cx,cy:V.cy,s:V.s},{mm:3.2*dprNow,dpr:dprNow,gps:1,cham:cham,nhanh:nhanh,chu:1,bt:{nhanTk:true,nhanKh:true,nhanDh:true,nhanLo:true}});
+    var lc=S.xemLo?(cham?loTai(cham.e,cham.n):GPS.e?loTai(GPS.e,GPS.n):null):null;
+    veBanDo(ctx,{x:0,y:0,w:cv.width,h:cv.height,cx:V.cx,cy:V.cy,s:V.s},{mm:3.2*dprNow,dpr:dprNow,gps:1,cham:cham,sang:lc,nhanh:nhanh,chu:1,bt:{nhanTk:true,nhanKh:true,nhanDh:true,nhanLo:true}});
     veThuocManHinh(ctx,cv,V.s,dprNow);
     veInfo()};
   var veNhanh=moiKhung(function(){ve(true)});
@@ -519,11 +541,13 @@ function manXem(){
     if(GPS.e){kq.push(el('div',{},[el('b',{text:'📍 Vị trí của tôi: '}),'X = '+so(GPS.n,1)+'  Y = '+so(GPS.e,1)+' (±'+Math.round(GPS.acc)+' m)']));
       if(GPS.acc>30)kq.push(el('div',{class:'mut',style:'color:#a05a00'},[GPS.acc>=500?'⚠️ Sai số rất lớn – có thể Chrome chỉ được dùng vị trí gần đúng. ':'⚠️ GPS chưa ổn định, chờ thêm hoặc ra chỗ thoáng. ',
         el('span',{class:'link',text:'Cách khắc phục',onclick:function(){alert(HD_GPS)}})]));
-      var l=loTai(GPS.e,GPS.n);if(l)kq.push(el('div',{class:'mut',text:'Đang đứng ở: TK '+l.tt[0]+', khoảnh '+l.tt[1]+', lô '+l.tt[2]+(l.tt[3]?' – '+l.tt[3]:'')+(l.tt[4]!=null?' ('+soVN(l.tt[4],2)+' ha)':'')}))}
+      var l=S.xemLo?loTai(GPS.e,GPS.n):null;if(l)kq.push(el('div',{class:'mut',text:'Đang đứng ở: TK '+l.tt[0]+', khoảnh '+l.tt[1]+', lô '+l.tt[2]+(l.tt[3]?' – '+l.tt[3]:'')+(l.tt[4]!=null?' ('+soVN(l.tt[4],2)+' ha)':'')}))}
     else kq.push(el('div',{class:'mut',text:GPS.loi||'Đang bắt GPS…'}));
-    if(cham){var ll=v2w(cham.e,cham.n,ktt()),l2=loTai(cham.e,cham.n);
+    if(cham){var ll=v2w(cham.e,cham.n,ktt()),l2=null;
       kq.push(el('div',{},[el('b',{text:cham.so?'🎯 Điểm đo: ':'✛ Điểm chạm: ',style:'color:#d00'}),'X = '+so(cham.n,1)+'  Y = '+so(cham.e,1)+(cham.so?' (±'+Math.round(cham.acc)+' m, '+cham.so+' lần đo)':'')]),
         el('div',{class:'mut',text:'WGS84: '+ll[0].toFixed(6)+', '+ll[1].toFixed(6)+(l2?' · TK '+l2.tt[0]+', khoảnh '+l2.tt[1]+', lô '+l2.tt[2]+(l2.tt[3]?' – '+l2.tt[3]:'')+(l2.tt[4]!=null?' ('+soVN(l2.tt[4],2)+' ha)':''):'')}))}
+    if(S.xemLo){var lx=cham?loTai(cham.e,cham.n):GPS.e?loTai(GPS.e,GPS.n):null;
+      kq.push(lx?bangLo(lx,cham?'Lô tại điểm chạm':'Lô đang đứng'):el('div',{class:'hint',text:'👁 Chạm vào lô trên bản đồ để xem thông tin.'}))}
     kq.push(el('div',{class:'mut',text:'VN-2000 múi 3°, KTT '+kttChu(ktt())+(GOI?' · '+GOI.g.ten:'')+' · Vị trí của bạn chỉ hiện trên màn hình, không đưa vào bản in.'}));
     info.innerHTML='';kq.forEach(function(x){info.appendChild(x)});
   }
@@ -556,6 +580,23 @@ function manXem(){
   if(!V||!V.s)vuaKhung();
   veDsLop();ve();
 }
+/* thẻ thông tin lô: tiểu khu, khoảnh, lô, trạng thái, diện tích + các cột thêm của gói (cột trống / 0 không hiện) */
+function bangLo(l,tieuDe){
+  var tt=l.tt,ma=String(tt[3]||'').toUpperCase(),dong=[['Tiểu khu',tt[0]],['Khoảnh',tt[1]],['Lô',tt[2]],
+    ['Trạng thái',tt[3]?tt[3]+(TT_TEN[ma]?' – '+TT_TEN[ma]:''):''],['Diện tích',tt[4]!=null?soVN(tt[4],2)+' ha':'']];
+  if(l.cot&&l.tc)l.cot.forEach(function(c,j){var v=l.tc[j];if(v!==''&&v!=null&&v!=='0'&&!(/tên trạng thái/i.test(c.n)&&TT_TEN[ma]))dong.push([c.n,v])});
+  return el('div',{class:'bdlo'},[el('div',{class:'bdlot',text:'👁 '+tieuDe}),el('table',{},dong.filter(function(d){return d[1]!==''&&d[1]!=null}).map(function(d){
+    return el('tr',{},[el('td',{text:d[0]}),el('td',{text:String(d[1])})])}))]);
+}
+/* tên gói "Xã Tương Dương – Thiết kế BVR" → {xa, loai}; gói mới ghi sẵn nhomXa / loaiBd (XuatGoiBanDo.py v3) */
+function tachTenGoi(g){var t=String(g.ten||g.ma||'').trim(),m=t.split(/\s+[–—-]\s+/);
+  return {xa:(g.nhomXa||m[0]||t).trim(),loai:(g.loaiBd||(m.length>1?m.slice(1).join(' – '):'')).trim()}}
+/* gom danh sách gói theo xã (giữ thứ tự trong ds.json); loại trống → "Bản đồ chính", trùng tên loại → thêm mã gói */
+function nhomGoi(ds){var o={};
+  ds.forEach(function(g){var t=tachTenGoi(g);g._xa=t.xa;g._loai=t.loai||'Bản đồ chính';(o[t.xa]||(o[t.xa]=[])).push(g)});
+  Object.keys(o).forEach(function(x){var dem={};o[x].forEach(function(g){dem[g._loai]=(dem[g._loai]||0)+1});
+    o[x].forEach(function(g){if(dem[g._loai]>1)g._loai+=' ('+g.ma+')'})});
+  return o}
 function nutLamMoi(sau){return el('button',{class:'d',text:'🔄 Làm sơ đồ mới',onclick:function(){
   if(!confirm('Bắt đầu sơ đồ mới?\n\nSẽ xóa: các đường/vùng/điểm đã nhập, chữ ghi trên bản đồ, tiêu đề, thành phần tham gia.\nGiữ lại: bản đồ nền, khổ giấy và các tùy chọn hiển thị.\n\nNên xuất PDF/ảnh sơ đồ hiện tại trước nếu cần. (Tắt hẳn ứng dụng rồi mở lại cũng tự bắt đầu sơ đồ mới.)'))return;
   lamMoi();thongBao('Đã bắt đầu sơ đồ mới.',2500);sau()}})}
@@ -792,7 +833,7 @@ function tuDien(ep){
   var bt=S.bt,ts=bt.tuSua||{},coVp=S.lop.some(function(L){return L.hien!==false&&L.vai==='vp'});
   if(!ts.loai||ep)bt.loai=coVp?'vp':'tt';
   if(!ts.d1||ep)bt.d1=bt.loai==='vp'?'SƠ ĐỒ VỊ TRÍ VI PHẠM':'SƠ ĐỒ TUYẾN TUẦN TRA RỪNG';
-  var tk={},xa=GOI&&(GOI.g.xa||GOI.g.ten)||'';
+  var tk={},xa=GOI&&(GOI.g.xa||tachTenGoi(GOI.g).xa)||'';
   S.lop.forEach(function(L){if(L.hien===false)return;var pts=[];
     if(L.loai==='duong')L.ds.forEach(function(a){for(var i=0;i<a.length;i+=Math.max(2,2*Math.floor(a.length/2/60)))pts.push([a[i],a[i+1]])});
     else if(L.loai==='vung')L.ds.forEach(function(p){var a=p[0];for(var i=0;i<a.length;i+=Math.max(2,2*Math.floor(a.length/2/20)))pts.push([a[i],a[i+1]])});
@@ -928,5 +969,5 @@ function pdfTuJpg(jpg,w,h,wmm,hmm){
   return new Blob(parts,{type:'application/pdf'});
 }
 BD._t={gps:function(){return {GPS:GPS,dangBat:GPS_ID!==null,soNghe:GPS_NGHE.length}},veTrang:veTrang,boCuc:boCuc,giaiMa:giaiMa,docGpx:docGpx,docKml:docKml,docGeoJson:docGeoJson,docMif:docMif,themLop:themLop,tuDien:tuDien,vuaTrang:vuaTrang,
-  moZip:moZip,nhapFile:nhapFile,S:function(){return S},datGoi:function(g){GOI=giaiMa(g)},nap:nap,pdfTuJpg:pdfTuJpg,loTai:loTai,manBienTap:function(){manBienTap()},manXem:function(){manXem()}};
+  moZip:moZip,nhomGoi:nhomGoi,nhapFile:nhapFile,S:function(){return S},datGoi:function(g){GOI=giaiMa(g)},nap:nap,pdfTuJpg:pdfTuJpg,loTai:loTai,manBienTap:function(){manBienTap()},manXem:function(){manXem()}};
 })();
