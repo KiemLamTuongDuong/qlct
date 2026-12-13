@@ -221,6 +221,9 @@ table.tbl{border-collapse:collapse;font-size:12px;width:100%}table.tbl th,table.
 table.tbl th{background:#e6f2ea}table.tbl td:first-child,table.tbl th:first-child{text-align:left;position:sticky;left:0;background:#fff}
 @media print{header,.tabs,.noprint,#back{display:none!important}body{background:#fff}.card,.kpi{break-inside:avoid}}
 .nvdb{font-size:14px;color:#56635b;background:#f3f6f4;border-radius:8px;padding:6px 10px;margin:6px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.nvdb:empty{display:none}.nvdb.xong{color:#1f7a3f;background:#e9f6ee}.nvdb.loi{color:#9a5b00;background:#fff4e0}.nvdb button{padding:4px 10px;font-size:14px}
+.bcmuc textarea.bcnd{width:100%;box-sizing:border-box;font-size:15px;line-height:1.45;resize:vertical;overflow:hidden}
+.bctd{width:100%;box-sizing:border-box;font-weight:bold;margin-bottom:6px}.bctd1{font-size:16px}textarea.bctd{resize:none;font-family:inherit}
+.bcphan{background:#eef6ea}.bcphan .bctd{text-align:center;text-transform:none}.bctu{font-size:12.5px;color:#1a6b3c;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -316,7 +319,7 @@ function call(action,params,khongXepHang){
    Ghi/sửa/xóa thành công → xóa bản lưu của các màn hình xem. */
 var VIEW=0,LATEST={},PENDING=0;
 var GHI_XOA_HET={QT_SUA_NGUOI:1,QT_DOI_NAM:1,DUYET:1,GUI_YEU_CAU:1};
-var CHI_DOC={BDR_DS:1,BDR_BANDO:1,BDR_CUA_NK:1,BDR_ANH_LAY:1,KHTT_BANG:1,BB_DS:1,BB_CAUHINH:1,BB_PL:1,NK_PL:1,ANH_DS:1,ANH_LAY:1,TEP_DS:1,TEP_LAY:1,PUSH_DANGKY:1,PUSH_HUY:1,PUSH_THU:1,ME:1,NK_CAUHINH:1,NV_CAUHINH:1,SLT_CAUHINH:1,NK_DS:1,NV_DS:1,SLT_DS:1,SLT_LAY:1,LICH_THANG:1,BC_TINH:1,CM_LAY:1,QT_CAUHINH:1,DS_YEU_CAU:1};
+var CHI_DOC={NK_BCT:1,NQ_CAUHINH:1,NQ_LAY:1,NQ_SOLIEU:1,BCQ_CAUHINH:1,BCQ_LAY:1,BCQ_SOLIEU:1,BDR_DS:1,BDR_BANDO:1,BDR_CUA_NK:1,BDR_ANH_LAY:1,KHTT_BANG:1,BB_DS:1,BB_CAUHINH:1,BB_PL:1,NK_PL:1,ANH_DS:1,ANH_LAY:1,TEP_DS:1,TEP_LAY:1,PUSH_DANGKY:1,PUSH_HUY:1,PUSH_THU:1,ME:1,NK_CAUHINH:1,NV_CAUHINH:1,SLT_CAUHINH:1,NK_DS:1,NV_DS:1,SLT_DS:1,SLT_LAY:1,LICH_THANG:1,BC_TINH:1,CM_LAY:1,QT_CAUHINH:1,DS_YEU_CAU:1};
 function ckey(kind,action,params){return 'qlct_c:'+((phien()||{}).email||'')+':'+kind+':'+action+':'+JSON.stringify(params||{})}
 function cget(k){try{var o=JSON.parse(localStorage.getItem(k)||'null');if(o&&Date.now()-o.t<30*864e5)return o}catch(e){}return null}
 function cset(k,d){
@@ -471,7 +474,7 @@ window.addEventListener('resize',sauCheDoMayTinh);window.addEventListener('orien
 document.addEventListener('DOMContentLoaded',sauCheDoMayTinh);setTimeout(sauCheDoMayTinh,0);
 
 /* ===== CỠ CHỮ (mỗi máy chọn riêng) ===== */
-var BAN_APP='2.0';
+var BAN_APP='2.2';
 var CO_CHU='1';try{CO_CHU=localStorage.getItem('qlct_cochu')||'1'}catch(e){}
 function apCoChu(){var a=$('app');if(a)a.style.zoom=CO_CHU==='1'?'':CO_CHU}
 function datCoChu(v){CO_CHU=v;try{localStorage.setItem('qlct_cochu',v)}catch(e){}apCoChu()}
@@ -853,6 +856,8 @@ function home(){
   if(RG.BB)tilesRieng.push({ic:'📋',t:'Biên bản',s:thuNghiem||'Biên bản kiểm tra, bàn giao, họp dân',fn:bbHome});
   if(RG.BD)tilesRieng.push({ic:'🗺️',t:'Bản đồ',s:thuNghiem||'Xem bản đồ, vị trí, khoanh vùng',fn:bdHome});
   if(RG.VB)tilesRieng.push({ic:'⚖️',t:'Văn bản pháp luật',s:thuNghiem||'Luật, nghị định, thông tư – tra cứu nhanh',fn:vbHome});
+  if(RG.NQ)tilesRieng.push({ic:'🏛️',t:'Báo cáo NQ chi bộ',s:thuNghiem||'Báo cáo thực hiện nghị quyết chi bộ hằng tháng',fn:function(){bcthMoCn('NQ')}});
+  if(RG.BCQ)tilesRieng.push({ic:'📑',t:'Báo cáo quý, năm',s:thuNghiem||'Báo cáo chuyên môn Quý I, II, III và tổng kết năm',fn:function(){bcthMoCn('BCQ')}});
   /* phân hệ bị quản trị khóa: người dùng không vào được; quản trị vẫn vào được và thấy dấu 🔒 */
   var KH=ME.khoa||{};
   ['NK','NV','SLT','LICH','BC','CM'].forEach(function(m,i){
@@ -958,6 +963,20 @@ var DOCX={
         }
       });
     }
+    function con(n,ten){var a=n.getElementsByTagNameNS(W,ten);return a.length?a[0]:null}
+    function dinhDong(c,giua){   // in đậm các run của đoạn; giua: canh giữa, bỏ thụt đầu dòng
+      var rs=c.getElementsByTagNameNS(W,'r');
+      for(var i=0;i<rs.length;i++){
+        var rp=null;for(var x=rs[i].firstChild;x;x=x.nextSibling)if(x.nodeType===1&&x.localName==='rPr'){rp=x;break}
+        if(!rp){rp=d.createElementNS(W,'w:rPr');rs[i].insertBefore(rp,rs[i].firstChild)}
+        var b0=con(rp,'b');if(b0){b0.removeAttributeNS(W,'val');b0.removeAttribute('w:val')}else{var b=d.createElementNS(W,'w:b'),f=con(rp,'rFonts');rp.insertBefore(b,f?f.nextSibling:rp.firstChild);b.parentNode.insertBefore(d.createElementNS(W,'w:bCs'),b.nextSibling)}
+      }
+      if(!giua)return;
+      var pp=null;for(var y=c.firstChild;y;y=y.nextSibling)if(y.nodeType===1&&y.localName==='pPr'){pp=y;break}
+      if(!pp){pp=d.createElementNS(W,'w:pPr');c.insertBefore(pp,c.firstChild)}
+      var jc=con(pp,'jc');if(jc)jc.setAttributeNS(W,'w:val','center');else{jc=d.createElementNS(W,'w:jc');jc.setAttributeNS(W,'w:val','center');var rr=con(pp,'rPr');pp.insertBefore(jc,rr)}
+      var ind=con(pp,'ind');if(ind){ind.removeAttributeNS(W,'firstLine');ind.removeAttribute('w:firstLine')}
+    }
     function doan(p,ctx){
       var s=txt(p),m=s.match(/\{\{\?([.\w,]+)\}\}/);
       if(m&&!m[1].split(',').some(function(k){return DOCX.co(val(ctx,k))})){rm(p);return}
@@ -965,8 +984,11 @@ var DOCX={
       if(mm){
         var dong=String(val(ctx,mm[1])).split(/\r?\n/);
         dong.forEach(function(L){
+          /* 11/12/2026: dòng bắt đầu "##" → đề mục in đậm canh giữa (không thụt đầu dòng); "**" → in đậm */
+          var kieu=L.slice(0,2)==='##'?2:L.slice(0,2)==='**'?1:0;if(kieu)L=L.slice(2);
           var c=p.cloneNode(true),t=ts(c);
           for(var i=0;i<t.length;i++)t[i].textContent=t[i].textContent.split('{{*'+mm[1]+'}}').join(L);
+          if(kieu)dinhDong(c,kieu===2);
           p.parentNode.insertBefore(c,p);thayChu(c,ctx);
         });
         rm(p);return;
@@ -1612,6 +1634,21 @@ function vbHome(){
     function(){show([msgCard('Không tải được chức năng văn bản (cần có mạng ở lần mở đầu tiên).',true,[retry(vbHome)])],boot)});
 }
 
+/* Báo cáo tổng hợp (11/12/2026): báo cáo thực hiện nghị quyết chi bộ hằng tháng (NQ), báo cáo chuyên môn quý, năm (BCQ) – mã ở baocaoth.js */
+function bcthMoCn(loai){
+  if(window.bcthHome)return bcthHome(loai);
+  show([msgCard('Đang mở…')],boot);
+  napMaCn('baocaoth.js',function(){if(window.bcthHome)bcthHome(loai);else show([msgCard('Không mở được chức năng báo cáo.',true,[retry(function(){bcthMoCn(loai)})])],boot)},
+    function(){show([msgCard('Không tải được chức năng báo cáo (cần có mạng ở lần mở đầu tiên).',true,[retry(function(){bcthMoCn(loai)})])],boot)});
+}
+
+function bctMo(thang,ten){
+  if(window.nkBaoCaoThang)return nkBaoCaoThang(thang,ten);
+  show([msgCard('Đang mở…')],boot);
+  napMaCn('baocaoth.js',function(){if(window.nkBaoCaoThang)nkBaoCaoThang(thang,ten);else show([msgCard('Không mở được báo cáo tháng.',true,[retry(function(){bctMo(thang,ten)})])],boot)},
+    function(){show([msgCard('Không tải được chức năng báo cáo (cần có mạng ở lần mở đầu tiên).',true,[retry(function(){bctMo(thang,ten)})])],boot)});
+}
+
 /* ---------- duyệt người dùng ---------- */
 function duyetView(){
   show([msgCard('Đang tải…')],boot);
@@ -1947,7 +1984,14 @@ function nkList(body){
     if(CFG.quanTri&&tc)ds=ng?[ng]:(CFG.tatCaNguoi||[]).map(function(n){return n.ten});
     nkBieu03(thang.value,ds,b3,b3msg);
   }});
-  ctr.push(el('p',{},[go,' ',xm,' ',b3,' ',xb]),b3msg);
+  /* 12/12/2026: báo cáo tháng của kiểm lâm địa bàn theo mẫu – dùng chung (mã ở baocaoth.js) */
+  var bct=el('button',{class:'s',text:'📋 Báo cáo tháng',onclick:function(){
+    if(!thang.value){alert('Chọn tháng trước.');return}
+    var tc=tatCa?!!tatCa.value:false,ng=nguoi?nguoi.value:'';
+    if(tc&&!ng){alert('Đang xem tất cả cán bộ: hãy chọn một người ở ô "Lọc theo người" để làm báo cáo tháng của người đó.');return}
+    bctMo(thang.value,tc?ng:CFG.ten);
+  }});
+  ctr.push(el('p',{},[go,' ',xm,' ',bct,' ',b3,' ',xb]),b3msg);
   body.appendChild(el('div',{class:'card'},ctr));body.appendChild(list);
   function load(){
     list.innerHTML='';list.appendChild(msgCard('Đang tải…'));
