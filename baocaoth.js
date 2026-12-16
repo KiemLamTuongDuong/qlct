@@ -64,11 +64,18 @@ function bcCh(loai){var r=BCTH.cfg[loai]||{};return Object.assign(bcChMacDinh(lo
 
 /* ===================== VÀO CHỨC NĂNG ===================== */
 function bcthHome(loai){
-  show([msgCard('Đang tải…')],boot);
+  try{localStorage.setItem('qlct_bcth_loai',loai)}catch(e){}   // 16/12/2026: một ô "Báo cáo tổng hợp" – nhớ loại đang xem
+  show([bcthTab(loai),msgCard('Đang tải…')],boot);
   call(loai+'_CAUHINH',{}).then(function(r){
     if(!r||!r.ok){show([msgCard((r&&r.message)||'Lỗi',true,[retry(function(){bcthHome(loai)})])],boot);return}
     BCTH.cfg[loai]=r;bcthDs(loai);
   }).catch(function(e){show([msgCard('Lỗi: '+errMsg(e),true,[retry(function(){bcthHome(loai)})])],boot)});
+}
+/* 16/12/2026: hai loại báo cáo chung một ô trang chủ – thanh chọn loại (chỉ hiện loại người dùng được dùng) */
+function bcthTab(loai){
+  var rg=(window.ME&&ME.rieng)||{},ds=[['NQ','🏛️ NQ chi bộ (tháng)'],['BCQ','📑 Chuyên môn quý, năm']].filter(function(x){return rg[x[0]]});
+  if(ds.length<2)return null;
+  return el('div',{class:'tabs'},ds.map(function(x){return el('button',{class:x[0]===loai?'on':'',text:x[1],onclick:function(){if(x[0]!==loai)bcthHome(x[0])}})}));
 }
 function bcthDs(loai){
   var r=BCTH.cfg[loai],ky=bcKyMacDinh(loai,r.homNay),chon=el('div',{}),khung=el('div',{class:'card'});
@@ -97,7 +104,7 @@ function bcthDs(loai){
       el('div',{style:'font-weight:bold',text:'Báo cáo '+bcKyTen(loai,x.ky)+(x.so?' – số '+x.so:'')}),
       el('div',{class:'mut',text:'Lưu lúc '+x.luc.replace(/(\d{4})-(\d\d)-(\d\d)/,'$3/$2/$1')+(x.boi?' · '+x.boi:'')})]));
   });
-  show([el('div',{class:'card'},[el('p',{class:'hello',text:loai==='NQ'?'🏛️ Báo cáo thực hiện nghị quyết chi bộ':'📑 Báo cáo chuyên môn quý, năm'}),
+  show([bcthTab(loai),el('div',{class:'card'},[el('p',{class:'hello',text:loai==='NQ'?'🏛️ Báo cáo thực hiện nghị quyết chi bộ':'📑 Báo cáo chuyên môn quý, năm'}),
       el('div',{class:'hint',text:loai==='NQ'?'Báo cáo đánh giá kết quả thực hiện Nghị quyết Chi bộ của tháng đã chọn (thường lập đầu tháng sau, trước kỳ sinh hoạt). Phần nhiệm vụ chuyên môn tự tổng hợp từ nhật ký công tác, số liệu tháng, văn bản và nhiệm vụ; trình bày theo thể thức văn bản của Đảng (Hướng dẫn 05-HD/VPTW).'
         :'Báo cáo kết quả thực hiện nhiệm vụ Quý I, II, III hoặc tổng kết năm và phương hướng kỳ tới. Số liệu tự tổng hợp từ nhật ký công tác, số liệu tháng, văn bản, nhiệm vụ; trình bày theo thể thức văn bản hành chính (Nghị định 30/2020/NĐ-CP).'}),
       chon]),

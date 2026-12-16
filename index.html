@@ -474,7 +474,7 @@ window.addEventListener('resize',sauCheDoMayTinh);window.addEventListener('orien
 document.addEventListener('DOMContentLoaded',sauCheDoMayTinh);setTimeout(sauCheDoMayTinh,0);
 
 /* ===== CỠ CHỮ (mỗi máy chọn riêng) ===== */
-var BAN_APP='2.2';
+var BAN_APP='2.3';
 var CO_CHU='1';try{CO_CHU=localStorage.getItem('qlct_cochu')||'1'}catch(e){}
 function apCoChu(){var a=$('app');if(a)a.style.zoom=CO_CHU==='1'?'':CO_CHU}
 function datCoChu(v){CO_CHU=v;try{localStorage.setItem('qlct_cochu',v)}catch(e){}apCoChu()}
@@ -854,10 +854,9 @@ function home(){
   var RG=ME.rieng||{},thuNghiem=c.quanTri?'🧪 Chỉ hiện với người được chọn':'';
   var tilesRieng=[];
   if(RG.BB)tilesRieng.push({ic:'📋',t:'Biên bản',s:thuNghiem||'Biên bản kiểm tra, bàn giao, họp dân',fn:bbHome});
-  if(RG.BD)tilesRieng.push({ic:'🗺️',t:'Bản đồ',s:thuNghiem||'Xem bản đồ, vị trí, khoanh vùng',fn:bdHome});
   if(RG.VB)tilesRieng.push({ic:'⚖️',t:'Văn bản pháp luật',s:thuNghiem||'Luật, nghị định, thông tư – tra cứu nhanh',fn:vbHome});
-  if(RG.NQ)tilesRieng.push({ic:'🏛️',t:'Báo cáo NQ chi bộ',s:thuNghiem||'Báo cáo thực hiện nghị quyết chi bộ hằng tháng',fn:function(){bcthMoCn('NQ')}});
-  if(RG.BCQ)tilesRieng.push({ic:'📑',t:'Báo cáo quý, năm',s:thuNghiem||'Báo cáo chuyên môn Quý I, II, III và tổng kết năm',fn:function(){bcthMoCn('BCQ')}});
+  /* 16/12/2026: gộp "Báo cáo NQ chi bộ" và "Báo cáo quý, năm" thành một ô (cùng là tổng hợp chung của cơ quan) */
+  if(RG.NQ||RG.BCQ)tilesRieng.push({ic:'🏛️',t:'Báo cáo tổng hợp',s:thuNghiem||'Báo cáo NQ chi bộ hằng tháng; báo cáo chuyên môn quý, năm',fn:function(){bcthMoCn()}});
   /* phân hệ bị quản trị khóa: người dùng không vào được; quản trị vẫn vào được và thấy dấu 🔒 */
   var KH=ME.khoa||{};
   ['NK','NV','SLT','LICH','BC','CM'].forEach(function(m,i){
@@ -867,9 +866,8 @@ function home(){
     t.fn=function(){alert('Chức năng "'+t.t+'" đang tạm khóa'+(k.lyDo?': '+k.lyDo:'')+'.\nLiên hệ quản trị nếu cần.')};
   });
   tiles=tiles.concat(tilesRieng);
-  if(c.quanTri)tiles.push({ic:'👥',t:'Duyệt người dùng',s:'Liên kết email mới',badge:ME.choDuyet,fn:duyetView});
-  if(c.quanTri)tiles.push({ic:'⚙️',t:'Quản lý',s:'Quyền, vai trò, địa bàn, năm sử dụng',fn:qtView});
-  if(c.quanTri)tiles.push({ic:'🧹',t:'Dọn dữ liệu',s:'Dồn dòng trống, đánh lại mã',fn:donView});
+  /* 16/12/2026: "Duyệt người dùng" và "Dọn dữ liệu" chuyển vào trong ⚙️ Quản lý (số yêu cầu chờ duyệt hiện trên ô Quản lý) */
+  if(c.quanTri)tiles.push({ic:'⚙️',t:'Quản lý',s:ME.choDuyet?ME.choDuyet+' yêu cầu chờ duyệt':'Quyền, duyệt người dùng, dọn dữ liệu',badge:ME.choDuyet,fn:qtView});
   var oTile=function(t){
     var kids=[el('div',{class:'ic',text:t.ic}),el('div',{class:'t',text:t.t}),el('div',{class:'s',text:t.s})];
     if(t.badge)kids.push(el('span',{class:'badge',text:String(t.badge)}));
@@ -1609,8 +1607,7 @@ function nkBieu03(thangVal,ds,nut,msg){
   }).catch(function(e){nut.disabled=false;msg.innerHTML='';msg.appendChild(el('div',{class:'err',text:errMsg(e)}))});
 }
 
-/* Bản đồ: mã nằm ở bando.js (nạp khi cần) – xem bản đồ nền theo xã, vị trí GPS, nhập track/vùng vi phạm, biên tập & in sơ đồ */
-/* Nạp mã chức năng (bando.js, vanban.js): có mạng thì tải thẳng bản mới nhất (?kt= – service worker để đi thẳng lên máy chủ)
+/* Nạp mã chức năng (vanban.js, baocaoth.js): có mạng thì tải thẳng bản mới nhất (?kt= – service worker để đi thẳng lên máy chủ)
    rồi làm mới bản lưu cho lúc mất sóng; không có mạng / lỗi thì dùng bản đã lưu trên máy.
    (Trước đây luôn dùng bản lưu trước → sửa bando.js trên GitHub phải mở app 2 lần mới có tác dụng.) */
 function napMaCn(ten,xong,loi){
@@ -1618,12 +1615,6 @@ function napMaCn(ten,xong,loi){
     s.onload=function(){xong();if(!cuoi)try{fetch(ten,{cache:'no-cache'}).catch(function(){})}catch(e){}};
     s.onerror=function(){s.remove();if(cuoi)loi();else lan(ten,true)};document.head.appendChild(s)};
   if(navigator.onLine===false)lan(ten,true);else lan(ten+'?kt='+Date.now(),false);
-}
-function bdHome(){
-  if(window.BD&&BD.mo)return BD.mo();
-  show([msgCard('Đang mở bản đồ…')],boot);
-  napMaCn('bando.js',function(){if(window.BD&&BD.mo)BD.mo();else show([msgCard('Không mở được chức năng bản đồ.',true,[retry(bdHome)])],boot)},
-    function(){show([msgCard('Không tải được chức năng bản đồ (cần có mạng ở lần mở đầu tiên).',true,[retry(bdHome)])],boot)});
 }
 
 /* Văn bản pháp luật: mã nằm ở vanban.js (nạp khi cần) – tra cứu Luật, Nghị định, Thông tư; dữ liệu ở thư mục vanban/ */
@@ -1636,6 +1627,7 @@ function vbHome(){
 
 /* Báo cáo tổng hợp (11/12/2026): báo cáo thực hiện nghị quyết chi bộ hằng tháng (NQ), báo cáo chuyên môn quý, năm (BCQ) – mã ở baocaoth.js */
 function bcthMoCn(loai){
+  if(!loai){try{loai=localStorage.getItem('qlct_bcth_loai')}catch(e){}if(loai!=='BCQ')loai='NQ';var rg=ME.rieng||{};if(!rg[loai])loai=rg.NQ?'NQ':'BCQ'}
   if(window.bcthHome)return bcthHome(loai);
   show([msgCard('Đang mở…')],boot);
   napMaCn('baocaoth.js',function(){if(window.bcthHome)bcthHome(loai);else show([msgCard('Không mở được chức năng báo cáo.',true,[retry(function(){bcthMoCn(loai)})])],boot)},
@@ -1651,17 +1643,17 @@ function bctMo(thang,ten){
 
 /* ---------- duyệt người dùng ---------- */
 function duyetView(){
-  show([msgCard('Đang tải…')],boot);
+  show([msgCard('Đang tải…')],qtView);
   call('DS_YEU_CAU').then(function(r){
-    if(!r||!r.ok){show([msgCard((r&&r.message)||'Lỗi',true)],boot);return}
+    if(!r||!r.ok){show([msgCard((r&&r.message)||'Lỗi',true)],qtView);return}
     var rows=r.ds.map(function(y){
       var ok=el('button',{class:'p',text:'Duyệt',onclick:function(){act(y.ma,true,ok,no)}});
       var no=el('button',{class:'d',text:'Từ chối',onclick:function(){act(y.ma,false,ok,no)}});
       return el('div',{class:'row'},[el('div',{},[el('div',{text:y.ten}),el('div',{class:'mut',text:y.email+' · '+y.thoiDiem})]),el('div',{},[ok,' ',no])]);
     });
     if(!rows.length)rows=[el('div',{class:'mut',text:'Không có yêu cầu nào đang chờ.'})];
-    show([el('div',{class:'card'},[el('p',{class:'hello',text:'Duyệt người dùng mới'})].concat(rows))],boot);
-  }).catch(function(e){show([msgCard('Lỗi: '+errMsg(e),true)],boot)});
+    show([el('div',{class:'card'},[el('p',{class:'hello',text:'Duyệt người dùng mới'})].concat(rows))],qtView);
+  }).catch(function(e){show([msgCard('Lỗi: '+errMsg(e),true)],qtView)});
 }
 function act(ma,dongY,b1,b2){
   b1.disabled=true;b2.disabled=true;
@@ -2569,7 +2561,7 @@ function nvdsMauDocx(){mauDocx(nvdsMau())}
 /* ===================== KIỂM TRA BIẾN ĐỘNG RỪNG (05/12/2026 – BienDong.gs) =====================
    Giao: Nhiệm vụ → Giao việc → Loại "Kiểm tra biến động rừng" → chọn file danh sách điểm → mỗi cán bộ 1 nhiệm vụ.
    Nhận: trong danh sách nhiệm vụ bấm "📍 Danh sách điểm" → chạm điểm → nhập kết quả (giờ kiểm tra lấy theo máy chủ), ảnh.
-   Bản đồ (người có quyền Bản đồ): bando.js gọi bdrBanDoDiem / bdrMoDiem. */
+   (16/12/2026: đã bỏ chức năng bản đồ.) */
 var BDR_COT=[['tt','TT'],['so','Số hiệu điểm'],['nguoi','Người kiểm tra (*)'],['xa','Xã (*)'],['x','X (VN-2000)'],['y','Y (VN-2000)'],['lat','Vĩ độ'],['lon','Kinh độ'],
   ['tk','Tiểu khu'],['kh','Khoảnh'],['lo','Lô'],['dt','Diện tích (ha)'],['han','Hạn kiểm tra'],['gc','Ghi chú']];
 var BDR_HD=[
@@ -2762,7 +2754,7 @@ function bdrDsView(nv,back){
       el('div',{},[el('span',{class:'chip '+(xong===r.ds.length?'st-ok':'st-doing'),text:xong+'/'+r.ds.length+' điểm đã kiểm tra'}),el('span',{class:'chip',text:'Hạn '+fmtVN(r.nv.han)}),r.nv.xong?el('span',{class:'chip st-ok',text:'Nhiệm vụ đã hoàn thành'}):null]),
       el('div',{class:'mut',text:'Người kiểm tra: '+r.nv.nhan}),
       el('div',{class:'hint',text:'Chạm vào một điểm để nhập kết quả kiểm tra (ngày, giờ lấy tự động khi lưu). Kiểm tra xong hết điểm thì nhiệm vụ tự hoàn thành.'}),
-      ME&&ME.rieng&&ME.rieng.BD?el('p',{},[el('button',{class:'s',text:'🗺️ Xem các điểm trên bản đồ',onclick:function(){var d=r.ds.filter(function(x){return !x.xong})[0]||r.ds[0];if(d){window.BDR_TAM=d;bdHome()}}})]):null]);
+      null]);
     var ds=r.ds.map(function(d){
       return el('div',{class:'item '+(d.xong?'st-ok':'st-bad'),style:'cursor:pointer',onclick:function(){bdrDiemView(d,lai)}},[
         el('div',{class:'top'},[el('div',{class:'hd',text:'Điểm '+d.so+' – '+d.xa}),el('span',{class:'chip '+(d.xong?'st-ok':'st-bad'),text:d.xong?'Đã kiểm tra':'Chưa kiểm tra'})]),
@@ -2775,24 +2767,31 @@ function bdrDsView(nv,back){
   }).catch(function(e){show([msgCard(navigator.onLine===false?'📴 Không có mạng và máy chưa lưu danh sách điểm của nhiệm vụ này.':'Lỗi: '+errMsg(e),true,[retry(function(){bdrDsView(nv,back)})])],back)});
 }
 function bdrLuc(s){if(!s)return '';var p=String(s).split(' ');return (p[1]||'')+' ngày '+fmtVN(p[0])}
-/* ---- bản đồ: điểm cho bando.js (lọc theo quyền) và mở điểm khi chạm ---- */
 var BDR_BD=null;
 function bdrXaKhoa(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/^\s*(xa|phuong|thi tran)\s+/,'').replace(/\s+/g,' ').trim()}
-window.bdrBanDoDiem=function(xaNen){
-  var k='qlct_bdr:'+((phien()||{}).email||'');
-  var loc=function(r){BDR_BD=r;BDRCFG={hienTrang:r.hienTrang||[],nguyenNhan:r.nguyenNhan||[],toiDaAnh:r.toiDaAnh||5};
-    if(r.tatCa)return r.ds;var x=bdrXaKhoa(xaNen||r.dia);return r.ds.filter(function(d){return bdrXaKhoa(d.xa)===x})};
-  return call('BDR_BANDO',{}).then(function(r){if(!r||!r.ok)throw new Error((r&&r.message)||'lỗi');try{localStorage.setItem(k,JSON.stringify(r))}catch(e){}return loc(r)})
-    .catch(function(){var r=null;try{r=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}return r?loc(r):[]});
-};
-window.bdrMoDiem=function(ma,back){var d=BDR_BD&&BDR_BD.ds.filter(function(x){return x.ma===ma})[0];if(d)bdrDiemView(d,back)};
-/* WGS84 của điểm (cần bando.js để đổi VN-2000) → mở Google Maps chỉ đường */
+/* VN-2000 (TM múi 3°, k0 = 0,9999, 7 tham số QĐ 05/2007/QĐ-BTNMT) → WGS84 – chép từ bando.js cũ (16/12/2026: bỏ bản đồ, chỉ đường vẫn dùng) */
+var VN2K=(function(){
+  var A=6378137,F=1/298.257223563,E2=F*(2-F),EP2=E2/(1-E2),K0=0.9999,FE=500000,RAD=Math.PI/180;
+  var HT=[-191.90441429,-39.30318279,-111.45032835],HR=[0.00928836,-0.01975479,0.00427372].map(function(x){return x/3600*RAD}),HS=0.252906278e-6;
+  function g2x(la,lo){var s=Math.sin(la),N=A/Math.sqrt(1-E2*s*s);return [N*Math.cos(la)*Math.cos(lo),N*Math.cos(la)*Math.sin(lo),N*(1-E2)*s]}
+  function x2g(X,Y,Z){var p=Math.hypot(X,Y),lo=Math.atan2(Y,X),la=Math.atan2(Z,p*(1-E2));for(var i=0;i<6;i++){var s=Math.sin(la),N=A/Math.sqrt(1-E2*s*s);la=Math.atan2(Z+E2*N*s,p)}return [la,lo]}
+  function vn2w(X){var rx=HR[0],ry=HR[1],rz=HR[2],k=1+HS;return [HT[0]+k*(X[0]-rz*X[1]+ry*X[2]),HT[1]+k*(rz*X[0]+X[1]-rx*X[2]),HT[2]+k*(-ry*X[0]+rx*X[1]+X[2])]}
+  var M1=1-E2/4-3*E2*E2/64-5*E2*E2*E2/256;
+  function tmNguoc(E,Nn,lo0){
+    var M=Nn/K0,mu=M/(A*M1),e1=(1-Math.sqrt(1-E2))/(1+Math.sqrt(1-E2));
+    var la1=mu+(3*e1/2-27*Math.pow(e1,3)/32)*Math.sin(2*mu)+(21*e1*e1/16-55*Math.pow(e1,4)/32)*Math.sin(4*mu)+(151*Math.pow(e1,3)/96)*Math.sin(6*mu)+(1097*Math.pow(e1,4)/512)*Math.sin(8*mu);
+    var s=Math.sin(la1),c=Math.cos(la1),t=Math.tan(la1),C1=EP2*c*c,T1=t*t,N1=A/Math.sqrt(1-E2*s*s),R1=A*(1-E2)/Math.pow(1-E2*s*s,1.5),D=(E-FE)/(N1*K0);
+    var la=la1-(N1*t/R1)*(D*D/2-(5+3*T1+10*C1-4*C1*C1-9*EP2)*Math.pow(D,4)/24+(61+90*T1+298*C1+45*T1*T1-252*EP2-3*C1*C1)*Math.pow(D,6)/720);
+    var lo=lo0+(D-(1+2*T1+C1)*Math.pow(D,3)/6+(5-2*C1+28*T1-3*C1*C1+8*EP2+24*T1*T1)*Math.pow(D,5)/120)/c;
+    return [la,lo];
+  }
+  return {v2w:function(E,N,ktt){var g=tmNguoc(E,N,ktt*RAD),X=vn2w(g2x(g[0],g[1])),w=x2g(X[0],X[1],X[2]);return [w[0]/RAD,w[1]/RAD]}};
+})();
+/* WGS84 của điểm → mở Google Maps chỉ đường */
 function bdrChiDuong(d){
   var mo=function(la,lo){window.open('https://www.google.com/maps/dir/?api=1&destination='+la.toFixed(6)+','+lo.toFixed(6),'_blank')};
   if(d.lat!==''&&d.lat!=null){mo(+d.lat,+d.lon);return}
-  var tinh=function(){var w=BD.v2w(+d.y,+d.x,104.75);mo(w[0],w[1])};
-  if(window.BD&&BD.v2w){tinh();return}
-  napMaCn('bando.js',function(){if(window.BD&&BD.v2w)tinh();else alert('Không đổi được tọa độ.')},function(){alert('Cần có mạng để mở chỉ đường lần đầu.')});
+  var w=VN2K.v2w(+d.y,+d.x,104.75);mo(w[0],w[1]);
 }
 /* ---- một điểm: thông tin, kết quả, nhập/sửa kết quả, ảnh ---- */
 function bdrDiemView(d,back,sua){
@@ -2805,8 +2804,7 @@ function bdrDiemView(d,back,sua){
     el('div',{class:'mut',text:'Tọa độ: '+bdrToaDoChu(d)}),
     d.dt!==''&&d.dt!=null?el('div',{class:'mut',text:'Diện tích nghi biến động: '+String(d.dt).replace('.',',')+' ha'}):null,
     d.tt?el('div',{class:'mut',text:'Thông tin khi giao: '+d.tt}):null,
-    el('p',{},[el('button',{class:'s',text:'🧭 Chỉ đường (Google Maps)',onclick:function(){bdrChiDuong(d)}}),' ',
-      ME&&ME.rieng&&ME.rieng.BD?el('button',{class:'s',text:'🗺️ Xem trên bản đồ',onclick:function(){window.BDR_TAM=d;bdHome()}}):null])]));
+    el('p',{},[el('button',{class:'s',text:'🧭 Chỉ đường (Google Maps)',onclick:function(){bdrChiDuong(d)}})])]));
   if(d.xong&&!sua){
     var luoi=el('div',{class:'anhluoi'});
     nodes.push(el('div',{class:'card'},[el('div',{class:'gt',text:'Kết quả kiểm tra'}),
@@ -4171,7 +4169,8 @@ var NKX={
     var h=(CFG&&CFG.hoatDong||[]).filter(function(x){return x.name===e.hd})[0],out=[];
     if(!h||!e.f)return e.tomTat?String(e.tomTat).split(' · '):[];
     h.fields.forEach(function(fd){
-      var v=e.f[fd.k];if(v===''||v===null||v===undefined)return;
+      var v=e.f[fd.k];if(v===''||v===null||v===undefined||fd.k==='ls_dv')return;
+      if(fd.k==='ls_sl'){out.push('Số lượng/khối lượng: '+String(v).replace('.',',')+(e.f.ls_dv?' '+e.f.ls_dv:''));return}   // 16/12/2026: xác minh nguồn gốc lâm sản
       var m=String(fd.label).match(/^(.*?)\s*\(([^)]*)\)\s*$/),nhan=m?m[1]:fd.label,dv=m&&/^(m2|m3|ha|đồng|kg|con|cây|người)$/i.test(m[2])?' '+m[2]:'';
       if(fd.t==='date'&&/^\d{4}-\d{2}-\d{2}/.test(v))v=fmtVN(String(v).slice(0,10));
       else if(typeof v==='number')v=fd.t==='dec'?String(v).replace('.',','):fmtN(v);
@@ -4633,7 +4632,7 @@ function qtRender(r){
         return el('label',{style:'display:flex;gap:10px;align-items:center;margin:4px 0'},[x,el('span',{text:u.ten+(qtv?' (quản trị – luôn thấy)':'')})]);
       }));
       chonCa(ds);
-      var mo=el('details',{style:'margin-top:10px'},[el('summary',{style:'cursor:pointer'},[el('b',{text:({BB:'📋 ',BD:'🗺️ ',VB:'⚖️ ',DN:'🛰️ '}[c.ma]||'🧪 ')+c.ten}),dem]),ds]);
+      var mo=el('details',{style:'margin-top:10px'},[el('summary',{style:'cursor:pointer'},[el('b',{text:({BB:'📋 ',VB:'⚖️ ',DN:'🛰️ ',NQ:'🏛️ '}[c.ma]||'🧪 ')+c.ten}),dem]),ds]);
       return mo;
     }));
     var rgBtn=el('button',{class:'p',text:'Lưu',onclick:function(){
@@ -4665,7 +4664,12 @@ function qtRender(r){
     });
   }
   search.addEventListener('input',draw);draw();
-  show([btCard,tbCard,khCard,exCard,anhCard,rgCard,yc,lkCard,ltCard,el('div',{class:'card'},[el('div',{class:'gt',text:'Cán bộ ('+r.nguoi.length+')'}),
+  var nhanhCard=el('div',{class:'card'},[el('div',{class:'gt',text:'Chức năng quản trị'}),
+    el('div',{class:'btns qtnhanh',style:'display:flex;flex-wrap:wrap;gap:8px'},[
+      el('button',{class:ME.choDuyet?'p':'s',onclick:duyetView},[el('span',{text:'👥 Duyệt người dùng'}),ME.choDuyet?el('span',{class:'badge',style:'position:static;margin-left:6px',text:String(ME.choDuyet)}):null]),
+      el('button',{class:'s',text:'🧹 Dọn dữ liệu',onclick:donView})]),
+    el('div',{class:'hint',text:'Duyệt người dùng: liên kết email mới với họ tên cán bộ. Dọn dữ liệu: dồn dòng trống, đánh lại mã nhật ký, nhiệm vụ.'})]);
+  show([nhanhCard,btCard,tbCard,khCard,exCard,anhCard,rgCard,yc,lkCard,ltCard,el('div',{class:'card'},[el('div',{class:'gt',text:'Cán bộ ('+r.nguoi.length+')'}),
     el('div',{class:'hint',text:'Muốn thêm cán bộ mới hoặc đổi họ tên: sửa trực tiếp sheet NGUOI_DUNG (thêm vào dòng trống cuối). Thay đổi quyền có hiệu lực khi người đó mở lại trang.'}),search]),list],boot);
 }
 /* ⚙️ Quản lý → Link nhập số liệu cho khách / chủ rừng (không cần đăng nhập, chỉ màn Số liệu tháng của một đối tượng) */
@@ -4880,7 +4884,7 @@ function donView(){
   };
   show([msgCard('Ghi mới đã tự lấp vào các dòng trống. Chức năng dưới đây dùng định kỳ (ví dụ cuối tháng) để sắp xếp gọn sheet. Nên đặt tên phiên bản file (File → Lịch sử phiên bản) trước khi chạy.'),
     mk('Nhật ký công tác (NHAT_KY)','Sắp xếp theo ngày, buổi; mã mới NK-0001, NK-0002…','NK_DONDONG'),
-    mk('Nhiệm vụ (NHIEM_VU_GIAO)','Sắp xếp theo ngày giao; mã mới NV-0001, NV-0002…','NV_DONDONG')],boot);
+    mk('Nhiệm vụ (NHIEM_VU_GIAO)','Sắp xếp theo ngày giao; mã mới NV-0001, NV-0002…','NV_DONDONG')],qtView);
 }
 boot();
 </script>
