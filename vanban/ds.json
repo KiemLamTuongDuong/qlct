@@ -41,8 +41,8 @@
    "nhom": "Nghị định",
    "ngay": "16/11/2018",
    "tom": "Các phụ lục, mẫu biểu kèm theo Nghị định 156/2018/NĐ-CP (văn bản hợp nhất)",
-   "ban": "1f761628",
-   "kb": 551,
+   "ban": "9a61f110",
+   "kb": 552,
    "cha": "nd156-2018"
   },
   {
@@ -64,8 +64,140 @@
    "nhom": "Nghị định",
    "ngay": "24/5/2024",
    "tom": "Về một số chính sách đầu tư trong lâm nghiệp (văn bản hợp nhất 15/VBHN-BNNMT, gồm sửa đổi bởi NĐ 42/2026/NĐ-CP)",
-   "ban": "9a90a385",
-   "kb": 225
+   "ban": "e1a906ba",
+   "kb": 226
+  },
+  {
+   "ma": "tt63-2026",
+   "ten": "Thông tư 63/2026/TT-BNNMT",
+   "so": "63/2026/TT-BNNMT",
+   "loai": "Thông tư",
+   "nhom": "Thông tư",
+   "ngay": "28/11/2026",
+   "tom": "Quy định chi tiết một số điều và biện pháp tổ chức thi hành Luật Lâm nghiệp (thay TT 16/2025, TT 84/2025, TT 08/2017, TT 22/2023)",
+   "ban": "074b3c1e",
+   "kb": 145,
+   "hl": "Có hiệu lực từ 15/01/2027"
+  },
+  {
+   "ma": "tt63-2026-pl",
+   "ten": "Phụ lục Thông tư 63/2026/TT-BNNMT",
+   "so": "63/2026/TT-BNNMT",
+   "loai": "Phụ lục",
+   "nhom": "Thông tư",
+   "ngay": "28/11/2026",
+   "tom": "Phụ lục I–VIII: trồng rừng thay thế, phương án quản lý rừng bền vững, phân định ranh giới rừng, phân chia trạng thái rừng, điều tra, kiểm kê, theo dõi diễn biến rừng",
+   "ban": "8443fb67",
+   "kb": 435,
+   "cha": "tt63-2026"
+  },
+  {
+   "ma": "tt64-2026",
+   "ten": "Thông tư 64/2026/TT-BNNMT",
+   "so": "64/2026/TT-BNNMT",
+   "loai": "Thông tư",
+   "nhom": "Thông tư",
+   "ngay": "28/11/2026",
+   "tom": "Quy định về quản lý giống cây trồng lâm nghiệp và các biện pháp lâm sinh (thay TT 29/2018, TT 15/2019)",
+   "ban": "f176cef3",
+   "kb": 154,
+   "hl": "Có hiệu lực từ 15/01/2027"
+  },
+  {
+   "ma": "tt64-2026-pl",
+   "ten": "Phụ lục Thông tư 64/2026/TT-BNNMT",
+   "so": "64/2026/TT-BNNMT",
+   "loai": "Phụ lục",
+   "nhom": "Thông tư",
+   "ngay": "28/11/2026",
+   "tom": "Các phụ lục, mẫu biểu về giống cây trồng lâm nghiệp và biện pháp lâm sinh",
+   "ban": "274122d1",
+   "kb": 123,
+   "cha": "tt64-2026"
+  },
+  {
+   "ma": "tt65-2026",
+   "ten": "Thông tư 65/2026/TT-BNNMT",
+   "so": "65/2026/TT-BNNMT",
+   "loai": "Thông tư",
+   "nhom": "Thông tư",
+   "ngay": "28/11/2026",
+   "tom": "Quy định về quản lý lâm sản; xử lý lâm sản, thủy sản là tài sản được xác lập quyền sở hữu toàn dân (thay TT 26/2025)",
+   "ban": "866c1f14",
+   "kb": 219,
+   "hl": "Có hiệu lực từ 15/01/2027"
+  },
+  {
+   "ma": "tt65-2026-pl",
+   "ten": "Phụ lục Thông tư 65/2026/TT-BNNMT",
+   "so": "65/2026/TT-BNNMT",
+   "loai": "Phụ lục",
+   "nhom": "Thông tư",
+   "ngay": "28/11/2026",
+   "tom": "Phụ lục I–III: phương pháp đo, tính khối lượng lâm sản; mẫu biểu khai thác, quản lý lâm sản, xử lý tài sản; kê khai phân loại doanh nghiệp",
+   "ban": "6e71afaf",
+   "kb": 289,
+   "cha": "tt65-2026"
+  },
+  {
+   "ma": "tt66-2026",
+   "ten": "Thông tư 66/2026/TT-BNNMT",
+   "so": "66/2026/TT-BNNMT",
+   "loai": "Thông tư",
+   "nhom": "Thông tư",
+   "ngay": "28/11/2026",
+   "tom": "Quy định về Danh mục, chế độ quản lý loài nguy cấp, quý, hiếm và thực thi Công ước CITES (thay TT 85/2025, TT 17/2023)",
+   "ban": "acd26ff1",
+   "kb": 158,
+   "hl": "Có hiệu lực từ 15/01/2027"
+  },
+  {
+   "ma": "tt66-2026-pl",
+   "ten": "Phụ lục Thông tư 66/2026/TT-BNNMT",
+   "so": "66/2026/TT-BNNMT",
+   "loai": "Phụ lục",
+   "nhom": "Thông tư",
+   "ngay": "28/11/2026",
+   "tom": "Phụ lục I Danh mục loài nguy cấp, quý, hiếm; Phụ lục III Các biểu mẫu; Phụ lục IV Tiêu chí Cơ quan khoa học CITES",
+   "ban": "642c3eef",
+   "kb": 242,
+   "cha": "tt66-2026"
+  },
+  {
+   "ma": "tt66-2026-hs",
+   "ten": "Phụ lục II Thông tư 66/2026/TT-BNNMT – Bảng mã HS",
+   "so": "66/2026/TT-BNNMT",
+   "loai": "Phụ lục",
+   "nhom": "Thông tư",
+   "ngay": "28/11/2026",
+   "tom": "Danh mục bảng mã HS đối với hàng hóa là loài nguy cấp, quý, hiếm và động vật, thực vật thuộc Phụ lục CITES (421 trang)",
+   "ban": "c260fbbd",
+   "kb": 2314,
+   "cha": "tt66-2026"
+  },
+  {
+   "ma": "tt67-2026",
+   "ten": "Thông tư 67/2026/TT-BNNMT",
+   "so": "67/2026/TT-BNNMT",
+   "loai": "Thông tư",
+   "nhom": "Thông tư",
+   "ngay": "28/11/2026",
+   "tom": "Quy định một số định mức kinh tế - kỹ thuật trong lĩnh vực lâm nghiệp",
+   "ban": "200b66a9",
+   "kb": 18,
+   "hl": "Có hiệu lực từ 15/01/2027"
+  },
+  {
+   "ma": "tt67-2026-pl",
+   "ten": "Phụ lục Thông tư 67/2026/TT-BNNMT",
+   "so": "67/2026/TT-BNNMT",
+   "loai": "Phụ lục",
+   "nhom": "Thông tư",
+   "ngay": "28/11/2026",
+   "tom": "Phụ lục I–VIII: định mức sản xuất cây giống, biện pháp lâm sinh, điều tra, kiểm kê, theo dõi diễn biến rừng, phân định ranh giới, giao, cho thuê rừng, tuần tra bảo vệ rừng, khai thác",
+   "ban": "f826d37b",
+   "kb": 606,
+   "cha": "tt67-2026"
   },
   {
    "ma": "tt16-2025",
@@ -75,8 +207,10 @@
    "nhom": "Thông tư",
    "ngay": "19/6/2025",
    "tom": "Quy định về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước và một số nội dung trong lĩnh vực lâm nghiệp và kiểm lâm",
-   "ban": "444cbaac",
-   "kb": 190
+   "ban": "dd3ffbe7",
+   "kb": 193,
+   "hl": "Hết hiệu lực từ 15/01/2027 – thay bằng TT 63/2026",
+   "hlHet": true
   },
   {
    "ma": "tt16-2025-pl",
@@ -86,8 +220,8 @@
    "nhom": "Thông tư",
    "ngay": "19/6/2025",
    "tom": "Các phụ lục, mẫu biểu ban hành kèm theo Thông tư 16/2025/TT-BNNMT",
-   "ban": "bc81574a",
-   "kb": 528,
+   "ban": "531e23d0",
+   "kb": 534,
    "cha": "tt16-2025"
   },
   {
@@ -98,8 +232,10 @@
    "nhom": "Thông tư",
    "ngay": "31/12/2025",
    "tom": "Quy định chi tiết một số nội dung của Luật Lâm nghiệp và sửa đổi, bổ sung một số Thông tư trong lĩnh vực lâm nghiệp và kiểm lâm (văn bản hợp nhất, gồm QĐ 282/QĐ-BNNMT, TT 31/2026/TT-BNNMT)",
-   "ban": "a273caa7",
-   "kb": 126
+   "ban": "6778a90d",
+   "kb": 126,
+   "hl": "Hết hiệu lực từ 15/01/2027 – thay bằng TT 63/2026",
+   "hlHet": true
   },
   {
    "ma": "tt29-2018",
@@ -109,8 +245,10 @@
    "nhom": "Thông tư",
    "ngay": "16/11/2018",
    "tom": "Quy định về các biện pháp lâm sinh (văn bản hợp nhất 03/VBHN-BNNPTNT ngày 15/01/2025, gồm TT 17/2022, TT 24/2024)",
-   "ban": "2435e781",
-   "kb": 74
+   "ban": "83fd922c",
+   "kb": 74,
+   "hl": "Hết hiệu lực từ 15/01/2027 – thay bằng TT 64/2026",
+   "hlHet": true
   },
   {
    "ma": "tt15-2019",
@@ -120,8 +258,10 @@
    "nhom": "Thông tư",
    "ngay": "30/10/2019",
    "tom": "Hướng dẫn một số nội dung quản lý đầu tư công trình lâm sinh (văn bản hợp nhất 04/VBHN-BNNPTNT, gồm TT 22/2023 và TT 24/2024)",
-   "ban": "74c33999",
-   "kb": 113
+   "ban": "ba53baa5",
+   "kb": 114,
+   "hl": "Hết hiệu lực từ 15/01/2027 – thay bằng TT 64/2026",
+   "hlHet": true
   }
  ]
 }
