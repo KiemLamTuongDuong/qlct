@@ -373,6 +373,7 @@ function taiSan(){
   if(!navigator.onLine)return;
   var t=new Date(),th=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2);
   var ds=[['c','NK_CAUHINH',{}],['c','NV_CAUHINH',{}],['v','LICH_THANG',{thang:th,pham:'toi'}],['v','CM_LAY',{thang:th}],['v','NV_DS',{tatCa:false,nguoi:'',trangThai:''}]];
+  if(!(ME&&ME.rieng&&ME.rieng.CM))ds=ds.filter(function(x){return x[1]!=='CM_LAY'});   /* 16/12/2026 (b): CM là chức năng riêng */
   (function next(i){
     if(i>=ds.length)return;
     var x=ds[i],k=ckey(x[0],x[1],x[2]),o=cget(k);
@@ -474,7 +475,7 @@ window.addEventListener('resize',sauCheDoMayTinh);window.addEventListener('orien
 document.addEventListener('DOMContentLoaded',sauCheDoMayTinh);setTimeout(sauCheDoMayTinh,0);
 
 /* ===== CỠ CHỮ (mỗi máy chọn riêng) ===== */
-var BAN_APP='2.3';
+var BAN_APP='2.4';
 var CO_CHU='1';try{CO_CHU=localStorage.getItem('qlct_cochu')||'1'}catch(e){}
 function apCoChu(){var a=$('app');if(a)a.style.zoom=CO_CHU==='1'?'':CO_CHU}
 function datCoChu(v){CO_CHU=v;try{localStorage.setItem('qlct_cochu',v)}catch(e){}apCoChu()}
@@ -837,37 +838,49 @@ function tbQtCards(){
   });
 }
 /* ---------- trang chủ ---------- */
+/* 16/12/2026 (b): danh sách nút trang chủ (mã cố định). rieng: chức năng thử nghiệm – chỉ người được chọn (ME.rieng) và quản trị thấy.
+   Quản trị đổi dòng mô tả (s) và thứ tự ở ⚙️ Quản lý → "Trang chủ: các nút chức năng" (lưu ở máy chủ, Script Property TRANG_CHU). */
+var TC_DS=[
+  {ma:'NK',ic:'📝',t:'Nhật ký công tác',s:'Ghi, xem, sửa nhật ký',fn:function(){nkHome()},coThay:function(){return true}},
+  {ma:'NV',ic:'📌',t:'Nhiệm vụ',s:'Giao, nhận việc, báo hoàn thành',tuDong:'Hiện số nhiệm vụ quá hạn, đang làm (tự động)',fn:function(){nvHome()},coThay:function(){return true}},
+  {ma:'SLT',ic:'📊',t:'Số liệu tháng',s:'Nhập số liệu theo xã, đối tượng',fn:function(){sltHome()},coThay:function(){return true}},
+  {ma:'LICH',ic:'📅',t:'Lịch công tác',s:'Xem lịch, đăng ký nghỉ',fn:function(){lichHome()},coThay:function(){return true}},
+  {ma:'BC',ic:'📈',t:'Báo cáo',s:'Toàn hạt, theo xã, theo cán bộ, của tôi',fn:function(){bcHome()},coThay:function(){return true}},
+  {ma:'CM',ic:'🎓',t:'Hoạt động chuyên môn',s:'Lịch chuyên môn cả hạt',rieng:1,fn:function(){cmHome()},coThay:function(c,RG){return !!RG.CM}},
+  {ma:'BB',ic:'📋',t:'Biên bản',s:'Biên bản kiểm tra, bàn giao, họp dân',rieng:1,fn:function(){bbHome()},coThay:function(c,RG){return !!RG.BB}},
+  {ma:'VB',ic:'⚖️',t:'Văn bản pháp luật',s:'Luật, nghị định, thông tư – tra cứu nhanh',rieng:1,fn:function(){vbHome()},coThay:function(c,RG){return !!RG.VB}},
+  /* 16/12/2026: gộp "Báo cáo NQ chi bộ" và "Báo cáo quý, năm" thành một ô (cùng là tổng hợp chung của cơ quan) */
+  {ma:'NQ',ic:'🏛️',t:'Báo cáo tổng hợp',s:'Báo cáo NQ chi bộ hằng tháng; báo cáo chuyên môn quý, năm',rieng:1,fn:function(){bcthMoCn()},coThay:function(c,RG){return !!(RG.NQ||RG.BCQ)}},
+  /* "Duyệt người dùng" và "Dọn dữ liệu" nằm trong ⚙️ Quản lý (số yêu cầu chờ duyệt hiện trên ô Quản lý) */
+  {ma:'QT',ic:'⚙️',t:'Quản lý',s:'Quyền, duyệt người dùng, dọn dữ liệu',tuDong:'Khi có yêu cầu chờ duyệt: hiện số yêu cầu (tự động)',fn:function(){qtView()},coThay:function(c){return !!c.quanTri}}
+];
+/* sắp xếp theo thứ tự quản trị đặt; nút chưa có trong thứ tự giữ vị trí mặc định, đứng sau */
+function tcSapXep(a,thuTu){
+  thuTu=thuTu||[];var vt=function(x,i){var k=thuTu.indexOf(x.ma);return k<0?1000+i:k};
+  return a.map(function(x,i){return {x:x,k:vt(x,i)}}).sort(function(p,q){return p.k-q.k}).map(function(p){return p.x});
+}
 function home(){
   var u=ME.user,c=ME.caps;
   var chips=[el('span',{class:'chip',text:u.nhom})];
   if(u.vaiTro)chips.push(el('span',{class:'chip',text:u.vaiTro}));
   if(u.diaBan)chips.push(el('span',{class:'chip',text:'Địa bàn: '+u.diaBan}));
-  var tiles=[
-    {ic:'📝',t:'Nhật ký công tác',s:'Ghi, xem, sửa nhật ký',fn:function(){nkHome()}},
-    {ic:'📌',t:'Nhiệm vụ',s:(ME.nv?(ME.nv.tre+' quá hạn · '+ME.nv.dang+' đang làm'):(c.giaoViec?'Giao và theo dõi':'Nhận việc, báo hoàn thành')),badge:(ME.nv&&ME.nv.tre>0)?ME.nv.tre:0,fn:function(){nvHome()}},
-    {ic:'📊',t:'Số liệu tháng',s:'Nhập số liệu theo xã, đối tượng',fn:function(){sltHome()}},
-    {ic:'📅',t:'Lịch công tác',s:'Xem lịch, đăng ký nghỉ',fn:function(){lichHome()}},
-    {ic:'📈',t:'Báo cáo',s:'Toàn hạt, theo xã, theo cán bộ, của tôi',fn:function(){bcHome()}},
-    {ic:'🎓',t:'Hoạt động chuyên môn',s:'Lịch chuyên môn cả hạt',fn:function(){cmHome()}}
-  ];
-  /* chức năng thử nghiệm: chỉ người được quản trị chọn (và quản trị) mới thấy */
-  var RG=ME.rieng||{},thuNghiem=c.quanTri?'🧪 Chỉ hiện với người được chọn':'';
-  var tilesRieng=[];
-  if(RG.BB)tilesRieng.push({ic:'📋',t:'Biên bản',s:thuNghiem||'Biên bản kiểm tra, bàn giao, họp dân',fn:bbHome});
-  if(RG.VB)tilesRieng.push({ic:'⚖️',t:'Văn bản pháp luật',s:thuNghiem||'Luật, nghị định, thông tư – tra cứu nhanh',fn:vbHome});
-  /* 16/12/2026: gộp "Báo cáo NQ chi bộ" và "Báo cáo quý, năm" thành một ô (cùng là tổng hợp chung của cơ quan) */
-  if(RG.NQ||RG.BCQ)tilesRieng.push({ic:'🏛️',t:'Báo cáo tổng hợp',s:thuNghiem||'Báo cáo NQ chi bộ hằng tháng; báo cáo chuyên môn quý, năm',fn:function(){bcthMoCn()}});
-  /* phân hệ bị quản trị khóa: người dùng không vào được; quản trị vẫn vào được và thấy dấu 🔒 */
-  var KH=ME.khoa||{};
-  ['NK','NV','SLT','LICH','BC','CM'].forEach(function(m,i){
-    var k=KH[m];if(!k)return;var t=tiles[i];
-    if(c.quanTri){t.s='🔒 Đang khóa với người dùng';return}
-    t.off=true;t.badge=0;t.s='🔒 Tạm khóa';
-    t.fn=function(){alert('Chức năng "'+t.t+'" đang tạm khóa'+(k.lyDo?': '+k.lyDo:'')+'.\nLiên hệ quản trị nếu cần.')};
+  /* 16/12/2026 (b): các nút lấy từ TC_DS; quản trị sửa dòng mô tả nhỏ và thứ tự ở ⚙️ Quản lý (ME.trangChu) */
+  var RG=ME.rieng||{},KH=ME.khoa||{},TC=ME.trangChu||{},tcS=TC.s||{};
+  var tiles=TC_DS.filter(function(d){return d.coThay(c,RG)}).map(function(d){
+    var t={ma:d.ma,ic:d.ic,t:d.t,s:tcS[d.ma]||d.s,fn:d.fn};
+    if(d.ma==='NV'){if(ME.nv)t.s=ME.nv.tre+' quá hạn · '+ME.nv.dang+' đang làm';else if(!tcS.NV)t.s=c.giaoViec?'Giao và theo dõi':'Nhận việc, báo hoàn thành';t.badge=(ME.nv&&ME.nv.tre>0)?ME.nv.tre:0}
+    if(d.ma==='QT'&&ME.choDuyet){t.s=ME.choDuyet+' yêu cầu chờ duyệt';t.badge=ME.choDuyet}
+    /* chức năng thử nghiệm: quản trị thấy dấu 🧪 (người khác chỉ thấy khi được chọn) */
+    if(d.rieng&&c.quanTri)t.s='🧪 '+t.s;
+    /* phân hệ bị quản trị khóa: người dùng không vào được; quản trị vẫn vào được và thấy dấu 🔒 */
+    var k=KH[d.ma];
+    if(k){
+      if(c.quanTri)t.s='🔒 Đang khóa với người dùng';
+      else{t.off=true;t.badge=0;t.s='🔒 Tạm khóa';t.fn=function(){alert('Chức năng "'+t.t+'" đang tạm khóa'+(k.lyDo?': '+k.lyDo:'')+'.\nLiên hệ quản trị nếu cần.')}}
+    }
+    return t;
   });
-  tiles=tiles.concat(tilesRieng);
-  /* 16/12/2026: "Duyệt người dùng" và "Dọn dữ liệu" chuyển vào trong ⚙️ Quản lý (số yêu cầu chờ duyệt hiện trên ô Quản lý) */
-  if(c.quanTri)tiles.push({ic:'⚙️',t:'Quản lý',s:ME.choDuyet?ME.choDuyet+' yêu cầu chờ duyệt':'Quyền, duyệt người dùng, dọn dữ liệu',badge:ME.choDuyet,fn:qtView});
+  tiles=tcSapXep(tiles,TC.thuTu);
   var oTile=function(t){
     var kids=[el('div',{class:'ic',text:t.ic}),el('div',{class:'t',text:t.t}),el('div',{class:'s',text:t.s})];
     if(t.badge)kids.push(el('span',{class:'badge',text:String(t.badge)}));
@@ -4123,7 +4136,8 @@ function taiVeFile(blob,ten){
   thongBao('Đang tải '+ten+' – xem trong thư mục Tải xuống (Download).',5000);
 }
 /* nút chỉ hiện khi quản trị đã bật cho chức năng đó (⚙️ Quản lý → Nút xuất Excel) */
-function nutExcel(ma,fn){return ME&&ME.excel&&ME.excel[ma]?el('button',{class:'s',text:'📥 Xuất Excel',onclick:fn}):null}
+/* 16/12/2026 (b): nút Xuất Excel luôn hiện (bỏ thẻ chọn trong Quản lý) */
+function nutExcel(ma,fn){return el('button',{class:'s',text:'📥 Xuất Excel',onclick:fn})}
 
 /* ---- Nhật ký công tác theo mẫu (sổ nhật ký của một người, có khu ký xác nhận) ---- */
 function nkKyKey(){return 'qlct_nkky:'+((phien()||{}).email||'')}
@@ -4428,6 +4442,8 @@ function xuatBaoCao(r){
 /* ---------- HOẠT ĐỘNG CHUYÊN MÔN ---------- */
 var CM={thang:null,ten:'',ngay:0};
 function cmHome(){
+  /* 16/12/2026 (b): Hoạt động chuyên môn là chức năng thử nghiệm – chỉ người được chọn (và quản trị) */
+  if(ME&&ME.rieng&&!ME.rieng.CM){alert('Chức năng "Hoạt động chuyên môn" chưa được mở cho bạn. Liên hệ quản trị.');boot();return}
   if(!CM.thang){var d=new Date();CM.thang=d.getFullYear()+'-'+pad(d.getMonth()+1)}
   cmLoad();
 }
@@ -4594,27 +4610,7 @@ function qtRender(r){
   var khCard=r.dsCn?el('div',{class:'card'},[el('div',{class:'gt',text:'Khóa chức năng'}),
     el('div',{class:'hint',text:'Chức năng bị khóa: người dùng không vào được, không ghi hay sửa dữ liệu được. Quản trị vẫn dùng bình thường. Khi khóa Nhật ký, người dùng vẫn đăng ký nghỉ ở Lịch công tác và vẫn báo hoàn thành nhiệm vụ (không kèm nhật ký).'}),
     khBox,el('p',{},[kb]),kmsg]):null;
-  /* ẩn / hiện nút Xuất Excel */
-  var exCard=null;
-  if(r.dsExcel){
-    var ex=r.excel||{},exMsg=el('div',{}),exDs=[];
-    var exBox=el('div',{},r.dsExcel.map(function(c){
-      var x=el('input',{type:'checkbox'});x.style.width='auto';x.checked=!!ex[c.ma];exDs.push({ma:c.ma,x:x});
-      return el('label',{style:'display:flex;gap:10px;align-items:center;margin-top:10px'},[x,el('span',{text:'📥 Hiện nút Xuất Excel ở "'+c.ten+'"'})]);
-    }));
-    var exBtn=el('button',{class:'p',text:'Lưu',onclick:function(){
-      var hien=exDs.filter(function(d){return d.x.checked}).map(function(d){return d.ma});
-      exBtn.disabled=true;exMsg.innerHTML='';
-      call('QT_EXCEL',{hien:hien}).then(function(x){exBtn.disabled=false;
-        if(x&&x.ok){r.excel=x.excel;ME.excel=x.excel;try{cset(ckey('v','ME',{}),ME)}catch(e){}
-          exMsg.appendChild(el('div',{class:'ok',text:hien.length?'Đã lưu. Nút Xuất Excel hiện ở: '+r.dsExcel.filter(function(c){return x.excel[c.ma]}).map(function(c){return c.ten}).join(', ')+'.':'Đã ẩn nút Xuất Excel ở tất cả chức năng.'}))}
-        else exMsg.appendChild(el('div',{class:'bad',text:(x&&x.message)||'Không lưu được.'}));
-      }).catch(function(e){exBtn.disabled=false;exMsg.appendChild(el('div',{class:'bad',text:errMsg(e)}))});
-    }});
-    exCard=el('div',{class:'card'},[el('div',{class:'gt',text:'Nút xuất Excel'}),
-      el('div',{class:'hint',text:'Mặc định ẩn. Đánh dấu chức năng nào thì nút "📥 Xuất Excel" mới hiện ở chức năng đó (với mọi tài khoản, kể cả quản trị). Người dùng thấy thay đổi khi mở lại ứng dụng.'}),
-      exBox,el('p',{},[exBtn]),exMsg]);
-  }
+  /* 16/12/2026 (b): bỏ thẻ "Nút xuất Excel" – nút luôn hiện */
   var anhCard=null;   /* 05/12/2026: ảnh hiện trường dùng chung cho mọi người – bỏ thẻ bật/tắt */
   /* chức năng thử nghiệm: chọn người được thấy (quản trị luôn thấy) */
   var rgCard=null;
@@ -4632,7 +4628,7 @@ function qtRender(r){
         return el('label',{style:'display:flex;gap:10px;align-items:center;margin:4px 0'},[x,el('span',{text:u.ten+(qtv?' (quản trị – luôn thấy)':'')})]);
       }));
       chonCa(ds);
-      var mo=el('details',{style:'margin-top:10px'},[el('summary',{style:'cursor:pointer'},[el('b',{text:({BB:'📋 ',VB:'⚖️ ',DN:'🛰️ ',NQ:'🏛️ '}[c.ma]||'🧪 ')+c.ten}),dem]),ds]);
+      var mo=el('details',{style:'margin-top:10px'},[el('summary',{style:'cursor:pointer'},[el('b',{text:({BB:'📋 ',VB:'⚖️ ',DN:'🛰️ ',NQ:'🏛️ ',CM:'🎓 '}[c.ma]||'🧪 ')+c.ten}),dem]),ds]);
       return mo;
     }));
     var rgBtn=el('button',{class:'p',text:'Lưu',onclick:function(){
@@ -4645,7 +4641,7 @@ function qtRender(r){
       }).catch(function(e){rgBtn.disabled=false;rgMsg.appendChild(el('div',{class:'bad',text:errMsg(e)}))});
     }});
     rgCard=el('div',{class:'card'},[el('div',{class:'gt',text:'Chức năng thử nghiệm, quyền riêng'}),
-      el('div',{class:'hint',text:'Các ô "Biên bản", "Bản đồ", "Văn bản pháp luật" đang xây dựng nên mặc định ẩn: chọn người nào thì người đó mới thấy ô ở trang chủ. "Ghi nhật ký DBR nội nghiệp": chỉ người được chọn mới thấy hoạt động "Theo dõi, cập nhật diễn biến rừng (Nội nghiệp)" khi ghi nhật ký. Quản trị luôn có quyền. Bấm vào tên chức năng để mở danh sách.'}),
+      el('div',{class:'hint',text:'Các ô "Biên bản", "Văn bản pháp luật", "Báo cáo tổng hợp", "Hoạt động chuyên môn" mặc định ẩn: chọn người nào thì người đó mới thấy ô ở trang chủ (bỏ chọn hết là ẩn với mọi người). "Ghi nhật ký DBR nội nghiệp": chỉ người được chọn mới thấy hoạt động "Theo dõi, cập nhật diễn biến rừng (Nội nghiệp)" khi ghi nhật ký. Quản trị luôn có quyền. Bấm vào tên chức năng để mở danh sách.'}),
       rgBox,el('p',{},[rgBtn]),rgMsg]);
   }
   var btCard=qtBaoTriCard(r),tbCard=qtThongBaoCard(r),ltCard=qtLuuTruCard(),lkCard=qtKhachCard();
@@ -4669,8 +4665,42 @@ function qtRender(r){
       el('button',{class:ME.choDuyet?'p':'s',onclick:duyetView},[el('span',{text:'👥 Duyệt người dùng'}),ME.choDuyet?el('span',{class:'badge',style:'position:static;margin-left:6px',text:String(ME.choDuyet)}):null]),
       el('button',{class:'s',text:'🧹 Dọn dữ liệu',onclick:donView})]),
     el('div',{class:'hint',text:'Duyệt người dùng: liên kết email mới với họ tên cán bộ. Dọn dữ liệu: dồn dòng trống, đánh lại mã nhật ký, nhiệm vụ.'})]);
-  show([nhanhCard,btCard,tbCard,khCard,exCard,anhCard,rgCard,yc,lkCard,ltCard,el('div',{class:'card'},[el('div',{class:'gt',text:'Cán bộ ('+r.nguoi.length+')'}),
+  show([nhanhCard,btCard,tbCard,khCard,qtTrangChuCard(),anhCard,rgCard,yc,lkCard,ltCard,el('div',{class:'card'},[el('div',{class:'gt',text:'Cán bộ ('+r.nguoi.length+')'}),
     el('div',{class:'hint',text:'Muốn thêm cán bộ mới hoặc đổi họ tên: sửa trực tiếp sheet NGUOI_DUNG (thêm vào dòng trống cuối). Thay đổi quyền có hiệu lực khi người đó mở lại trang.'}),search]),list],boot);
+}
+/* ⚙️ Quản lý → Trang chủ: sửa dòng mô tả nhỏ và thứ tự các nút chức năng (16/12/2026 b) */
+function qtTrangChuCard(){
+  var TC=ME.trangChu||{s:{},thuTu:[]},msg=el('div',{});
+  var ds=tcSapXep(TC_DS.slice(),TC.thuTu).map(function(d){return {d:d,o:el('input',{type:'text',maxlength:'80',placeholder:d.s,value:(TC.s||{})[d.ma]||''})}});
+  var vung=el('div',{});
+  function ve(){
+    vung.innerHTML='';
+    ds.forEach(function(x,i){
+      var len=el('button',{class:'s',style:'padding:4px 10px',text:'▲',title:'Lên',onclick:function(){if(i>0){ds.splice(i-1,0,ds.splice(i,1)[0]);ve()}}});
+      var xuong=el('button',{class:'s',style:'padding:4px 10px',text:'▼',title:'Xuống',onclick:function(){if(i<ds.length-1){ds.splice(i+1,0,ds.splice(i,1)[0]);ve()}}});
+      len.disabled=i===0;xuong.disabled=i===ds.length-1;
+      vung.appendChild(el('div',{class:'item tcdong',style:'margin-top:8px'},[
+        el('div',{style:'display:flex;align-items:center;gap:6px'},[el('b',{style:'flex:1',text:(i+1)+'. '+x.d.ic+' '+x.d.t+(x.d.rieng?' 🧪':'')}),len,xuong]),
+        x.o,x.d.tuDong?el('div',{class:'mut',style:'font-size:12px',text:x.d.tuDong}):null]));
+    });
+  }
+  ve();
+  function luu(p,b){
+    b.disabled=true;msg.innerHTML='';
+    call('QT_RIENG',{trangChu:p}).then(function(r){b.disabled=false;
+      if(r&&r.ok){ME.trangChu=r.trangChu;try{cset(ckey('v','ME',{}),ME)}catch(e){}
+        if(p.macDinh){ds=TC_DS.map(function(d){return {d:d,o:el('input',{type:'text',maxlength:'80',placeholder:d.s,value:''})}});ve()}
+        msg.appendChild(el('div',{class:'ok',text:p.macDinh?'Đã khôi phục mặc định.':'Đã lưu. Mọi người thấy thay đổi khi mở lại ứng dụng.'}))}
+      else msg.appendChild(el('div',{class:'bad',text:(r&&r.message)||'Không lưu được.'}));
+    }).catch(function(e){b.disabled=false;msg.appendChild(el('div',{class:'bad',text:errMsg(e)}))});
+  }
+  var bLuu=el('button',{class:'p',text:'Lưu',onclick:function(){
+    var s={};ds.forEach(function(x){var v=x.o.value.replace(/\s+/g,' ').trim();if(v&&v!==x.d.s)s[x.d.ma]=v});
+    luu({s:s,thuTu:ds.map(function(x){return x.d.ma})},bLuu)}});
+  var bMd=el('button',{class:'s',text:'Khôi phục mặc định',onclick:function(){if(confirm('Đưa dòng mô tả và thứ tự các nút trang chủ về mặc định?'))luu({macDinh:1},bMd)}});
+  return el('div',{class:'card'},[el('div',{class:'gt',text:'Trang chủ: các nút chức năng'}),
+    el('div',{class:'hint',text:'Sửa dòng mô tả nhỏ dưới tên mỗi nút (để trống là dùng mặc định – chữ mờ) và bấm ▲ ▼ để đổi vị trí. Nút có 🧪 chỉ hiện với người được chọn ở "Chức năng thử nghiệm". Mọi người thấy thay đổi khi mở lại ứng dụng.'}),
+    vung,el('p',{class:'btns',style:'display:flex;flex-wrap:wrap;gap:8px'},[bLuu,bMd]),msg]);
 }
 /* ⚙️ Quản lý → Link nhập số liệu cho khách / chủ rừng (không cần đăng nhập, chỉ màn Số liệu tháng của một đối tượng) */
 function khachLink(ma){return location.origin+location.pathname+'?khach='+ma}
