@@ -3625,8 +3625,7 @@ function bcRender(r){
     ['DBR ngoại nghiệp (ha)',fmtN(k.dbr,1),fmtN(k.dbr_lo)+' lô cập nhật'],
     ['DBR nội nghiệp (ha)',fmtN(k.dbr_nn||0,1),fmtN(k.dbr_nn_lo||0)+' lô cập nhật lên phần mềm'],
     ['Nhiệm vụ hoàn thành',nv.tong?(Math.round((nv.ht+nv.cham)*100/nv.tong)+'%'):'–',(nv.ht+nv.cham)+' / '+nv.tong+' nhiệm vụ'],
-    ['Chưa hoàn thành (quá hạn)',String(nv.chua),'Đang thực hiện: '+nv.dang+' · chậm: '+nv.cham],
-    ['Số buổi làm việc',fmtN(k.buoi),'Nghỉ: '+fmtN(k.nghi,1)+' ngày']];
+    ['Chưa hoàn thành (quá hạn)',String(nv.chua),'Đang thực hiện: '+nv.dang+' · chậm: '+nv.cham]];   /* 16/12/2026 (c): bỏ ô "Số buổi làm việc" */
   nodes.push(el('div',{class:'kg'},kp.map(function(x){
     return el('div',{class:'kpi'},[el('div',{class:'kl',text:x[0]}),el('div',{class:'kv',text:x[1]}),el('div',{class:'ks',text:x[2]})]);
   })));
@@ -3651,9 +3650,7 @@ function bcRender(r){
     // nhóm 4: chi trả, nhiệm vụ
     ch.push(chartCard('Chi trả BVR theo địa bàn (triệu đồng)',chartH(X('ct'),[{n:'Chi trả',c:ONE}],1)));
     ch.push(chartCard('Nhiệm vụ theo trạng thái (theo hạn trong kỳ)',chartDonut(nvParts)));
-    // nhóm 5: cán bộ
-    var bn=r.nguoi.slice().sort(function(a,b){return b.buoi-a.buoi});
-    ch.push(chartCard('Số buổi làm việc theo cán bộ',chartH(bn.map(function(p){return {l:p.ten,v:[p.buoi]}}),[{n:'Số buổi',c:ONE}],0)));
+    /* 16/12/2026 (c): bỏ biểu đồ "Số buổi làm việc theo cán bộ" */
   }else{
     ch.push(chartCard('Tuần tra, tuyên truyền, tập huấn theo tháng – năm '+r.thang.nam,chartV([r.thang.tt,r.thang.pl,r.thang.th],S3,0,hl),'Cột có nền là các tháng trong kỳ báo cáo.','full'));
     ch.push(chartCard('Khai thác gỗ theo tháng (M3) – năm '+r.thang.nam,chartV([r.thang.kt],[{n:'Gỗ khai thác',c:ONE}],1,hl)));
@@ -3675,7 +3672,7 @@ function bcRender(r){
   else nvk.push(el('div',{class:'mut',text:'Không có.'}));
   nodes.push(el('div',{class:'card'},nvk));
   nodes.push(el('div',{class:'card'},[el('div',{class:'gt',text:r.pham==='hat'?'Bảng theo cán bộ':'Của bạn'}),
-    tbl(['Cán bộ','Tuần tra','Tuyên truyền','Tập huấn','Vụ VP','Buổi','Nghỉ (ngày)','Nhiệm vụ','Đã xong','Quá hạn'],r.nguoi.map(function(p){return [p.ten+(p.dia?' ('+p.dia+')':''),fmtN(p.tt),fmtN(p.pl),fmtN(p.th),fmtN(p.vp),fmtN(p.buoi),fmtN(p.nghi,1),p.nvTong,p.nvXong,p.nvTre]}))]));
+    tbl(['Cán bộ','Tuần tra','Tuyên truyền','Tập huấn','Vụ VP','Nghỉ (ngày)','Nhiệm vụ','Đã xong','Quá hạn'],r.nguoi.map(function(p){return [p.ten+(p.dia?' ('+p.dia+')':''),fmtN(p.tt),fmtN(p.pl),fmtN(p.th),fmtN(p.vp),fmtN(p.nghi,1),p.nvTong,p.nvXong,p.nvTre]}))]));
   if(r.dangNhap){
     var tong=0;r.dangNhap.forEach(function(x){tong+=x.luot});
     var chua=r.dangNhap.filter(function(x){return !x.luot}).length;
