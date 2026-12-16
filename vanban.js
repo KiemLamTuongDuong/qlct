@@ -34,11 +34,14 @@ function css(){
   '.vbd a[data-r].kh{color:#7a3ea1}.vbd a[data-r].kh:after{content:"↗";font-size:12px;vertical-align:super}',
   '.vbd sup[data-fn],.vbfn sup[data-fn]{color:#b35c00;cursor:pointer;font-size:12px;padding:0 3px;font-family:Arial,sans-serif;font-weight:bold}',
   '.vbd .tb{overflow-x:auto;margin:10px 0;-webkit-overflow-scrolling:touch}.vbd table{border-collapse:collapse;font-size:14px;line-height:1.35}',
-  '.vbd td{border:1px solid #cfd8d3;padding:4px 6px;vertical-align:top;min-width:40px}',
+  '.vbd td{border:1px solid #cfd8d3;padding:4px 6px;vertical-align:top;min-width:64px}.vbd td:empty{min-width:24px}',
   '.vbd details.md summary{cursor:pointer;color:var(--mut);font-family:Arial,sans-serif;font-size:15px;padding:6px 0}',
   '.vbd .vpl{border-top:3px double #b9c7bf;margin-top:26px;padding-top:6px}',
   '.vbd .vms{border-top:1px dashed #b9c7bf;margin-top:22px}',
   '.vbd .vms>.vdt{color:#5a3d00}',
+  '.vbd .vmuc1>.vdt{color:var(--g);font-size:18px;margin-top:22px;border-top:1px solid #d6e2db;padding-top:10px}.vbd .vmuc2>.vdt{font-size:17px;color:#2d4a3a}',
+  '.ml-d.muc1{padding-left:6px}.ml-d.muc1 b{color:var(--g)}.ml-d.muc2{padding-left:24px;font-size:14px}',
+  '.vbit .hl{font-size:13px;margin-top:3px;color:#1f7a3f;font-weight:bold}.vbit .hl.het,.vbd .vhd .hl.het{color:#b3261e}.vbd .vhd .hl{font-family:Arial,sans-serif;font-size:14px;color:#1f7a3f;font-weight:bold;margin-top:6px}',
   '.vflash{animation:vfl 2.8s ease-out}@keyframes vfl{0%,25%{background:#ffe27a}100%{background:transparent}}',
   'mark.vh{background:#fff0a0;color:inherit;padding:0}',
   '.vbve{position:fixed;left:12px;bottom:18px;z-index:20;background:var(--g);color:#fff;border:none;border-radius:24px;padding:11px 18px;box-shadow:0 3px 10px rgba(0,0,0,.3);font-size:16px}',
@@ -97,8 +100,9 @@ function tenNgan(d){return d.loai==='Luật'?d.ten:d.ten}
 /* mã định vị → lời trích dẫn: d20k3-b → "điểm b khoản 3 Điều 20"; d20k1a → "khoản 1a Điều 20" */
 function loiTrich(id){
   var m=/^d(\d+[a-zđ]?)(?:k(\d+[a-zđ]?)(?:-(dd|[a-z]))?)?$/.exec(id||'');
-  if(!m){var p=/^(?:pl([IVXLC]+[A-Z]?)-?)?(?:m(\d+[\w-]*))?(?:-cu\d+)?$/.exec(id||'');
-    if(p&&(p[1]||p[2]))return (p[2]?'Mẫu số '+p[2].replace(/-.*$/,'')+(p[1]?' ':''):'')+(p[1]?'Phụ lục '+p[1]:'');return ''}
+  if(!m){var p=/^(?:pl([IVXLC]+[A-Z]?)-?)?(?:([mbs])(\d+[\w-]*))?(?:-cu\d+)?$/.exec(id||'');
+    if(p&&p[2]==='s')return p[1]?'Phụ lục '+p[1]:'';
+    if(p&&(p[1]||p[3]))return (p[3]?(p[2]==='b'?'Biểu số ':'Mẫu số ')+p[3].replace(/-.*$/,'')+(p[1]?' ':''):'')+(p[1]?'Phụ lục '+p[1]:'');return ''}
   var s='Điều '+m[1];
   if(m[2]&&m[2]!=='0')s='khoản '+m[2]+' '+s;
   if(m[3])s='điểm '+(m[3]==='dd'?'đ':m[3])+' '+s;
@@ -135,6 +139,7 @@ function manDs(){
     nhom[g].forEach(function(d){
       var con=DS.filter(function(x){return x.cha===d.ma});
       var kids=[el('div',{class:'so',text:tenNgan(d)}),el('div',{class:'tm',text:d.tom}),el('div',{class:'ng',text:'Ngày ban hành: '+d.ngay})];
+      if(d.hl)kids.push(el('div',{class:'hl'+(d.hlHet?' het':''),text:(d.hlHet?'⚠️ ':'🆕 ')+d.hl}));
       con.forEach(function(c){kids.push(el('div',{class:'pl',text:'📎 '+c.ten+' – '+c.tom,onclick:function(e){e.stopPropagation();VB.doc(c.ma)}}))});
       ds.appendChild(el('div',{class:'vbit',onclick:function(){VB.doc(d.ma)}},kids));
     });
@@ -171,10 +176,14 @@ function chiMuc(){
   CHUA={n:Object.keys(KHO).length,ds:ds};return ds;
 }
 function boThe(h){return String(h).replace(/<sup[^>]*>.*?<\/sup>/g,'').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')}
+function tenMs(n,noi){
+  if(/^§/.test(n.k||''))return n.so+'. '+boThe(n.t||'');
+  return (n.k||'Mẫu số')+' '+n.so+(n.t?noi+boThe(n.t):'');
+}
 function nhanNut(n){
   if(n.l==='D')return 'Điều '+n.so+'. '+boThe(n.t||'');
   if(n.l==='P')return 'Phụ lục '+(n.so||'')+(n.t?' – '+boThe(n.t):'');
-  if(n.l==='MS')return 'Mẫu số '+n.so+(n.t?' – '+boThe(n.t):'');
+  if(n.l==='MS')return tenMs(n,' – ');
   if(n.l==='C')return 'Chương '+n.so+(n.t?' – '+boThe(n.t):'');
   if(n.l==='M')return 'Mục '+n.so+(n.t?' – '+boThe(n.t):'');
   return 'Phần mở đầu';
@@ -300,7 +309,7 @@ function manDoc(d,id,opt){
   },30);
 }
 function dungHtml(d){
-  var h=['<div class="vhd"><div class="l">'+esc(d.loai==='Luật'?'LUẬT':d.loai.toUpperCase())+'</div><div class="s">'+esc(d.loai==='Luật'?d.ten.replace(/^Luật /,'').toUpperCase()+' (số '+d.so+')':'Số '+d.so+' – ngày '+d.ngay)+'</div><div class="s"><i>'+esc(d.tom)+'</i></div></div>'];
+  var h=['<div class="vhd"><div class="l">'+esc(d.loai==='Luật'?'LUẬT':d.loai.toUpperCase())+'</div><div class="s">'+esc(d.loai==='Luật'?d.ten.replace(/^Luật /,'').toUpperCase()+' (số '+d.so+')':'Số '+d.so+' – ngày '+d.ngay)+'</div><div class="s"><i>'+esc(d.tom)+'</i></div>'+(d.hl?'<div class="hl'+(hetHl(d)?' het':'')+'">'+(hetHl(d)?'⚠️ ':'🆕 ')+esc(d.hl)+'</div>':'')+'</div>'];
   var trongPl=false;
   d.n.forEach(function(n){
     if(n.l==='MD'){h.push('<details class="md"><summary>Căn cứ ban hành (chạm để xem)</summary><section id="md">'+(n.h||'')+'</section></details>');return}
@@ -308,12 +317,14 @@ function dungHtml(d){
     if(n.l==='M'){h.push('<h4 class="vm" id="'+n.i+'">Mục '+n.so+(n.t?'. '+n.t:'')+'</h4>');return}
     if(n.l==='D'){h.push('<section><div class="vdt" id="'+n.i+'" data-i="'+n.i+'">Điều '+n.so+'. '+(n.t||'')+'</div>'+(n.h||'')+'</section>');return}
     if(n.l==='P'){h.push('<section class="vpl"><h3 class="vc" id="'+n.i+'">PHỤ LỤC'+(n.so?' '+n.so:'')+(n.t?'<br>'+n.t:'')+'</h3>'+(n.h||'')+'</section>');return}
-    if(n.l==='MS'){h.push('<section class="vms"><div class="vdt" id="'+n.i+'">Mẫu số '+n.so+(n.t?'. '+n.t:'')+'</div>'+(n.h||'')+'</section>');return}
+    if(n.l==='MS'){var muc=/^§/.test(n.k||'');
+      h.push('<section class="'+(muc?'vmuc'+n.k.slice(1):'vms')+'"><div class="vdt" id="'+n.i+'">'+(muc?esc(n.so)+'. '+(n.t||''):(n.k||'Mẫu số')+' '+n.so+(n.t?'. '+n.t:''))+'</div>'+(n.h||'')+'</section>');return}
   });
   var con=(DS||[]).filter(function(x){return x.cha===d.ma});
   con.forEach(function(c){h.push('<p style="margin-top:24px;font-family:Arial,sans-serif"><a data-r="'+c.ma+'#">📎 Mở '+esc(c.ten)+'</a></p>')});
   return h.join('');
 }
+function hetHl(d){var m=muc(d.ma);return !!(m&&m.hlHet)}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 /* thanh công cụ dính ngay dưới tiêu đề (tính cả phóng to chữ của #app – đổi cỡ chữ thì tính lại) */
 function datTop(){
@@ -378,7 +389,8 @@ function mucLuc(d,goc){
     else if(n.l==='M')r=el('div',{class:'ml-m'}),r.innerHTML='Mục '+n.so+(n.t?'. '+n.t:'');
     else if(n.l==='D')r=el('div',{class:'ml-d'}),r.innerHTML='<b>Điều '+n.so+'.</b> '+(n.t||'');
     else if(n.l==='P')r=el('div',{class:'ml-d pl'}),r.innerHTML='<b>Phụ lục '+(n.so||'')+'</b>'+(n.t?' – '+n.t:'')+(n.kt?'<div style="font-size:13px;color:var(--mut);font-style:italic">'+esc(n.kt)+'</div>':'');
-    else if(n.l==='MS')r=el('div',{class:'ml-d pl ms'}),r.innerHTML='<b>Mẫu số '+n.so+'</b>'+(n.t?' – '+n.t:'');
+    else if(n.l==='MS'&&/^§/.test(n.k||''))r=el('div',{class:'ml-d pl ms muc'+n.k.slice(1)}),r.innerHTML='<b>'+esc(n.so)+'.</b> '+(n.t||'');
+    else if(n.l==='MS')r=el('div',{class:'ml-d pl ms'}),r.innerHTML='<b>'+(n.k||'Mẫu số')+' '+n.so+'</b>'+(n.t?' – '+n.t:'');
     else if(n.l==='MD')r=el('div',{class:'ml-d'},[el('i',{text:'Căn cứ ban hành'})]);
     if(!r)return;
     [].forEach.call(r.querySelectorAll('sup'),function(s){s.remove()});
