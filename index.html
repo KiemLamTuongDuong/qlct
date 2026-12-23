@@ -273,8 +273,8 @@ function xtBoot(){
     document.body.classList.add('xemthu');
     if(!$('xtdai'))document.body.appendChild(el('div',{id:'xtdai',class:'xtdai'},[el('span',{text:'👁️ BẢN DEMO – dữ liệu mẫu, không lưu được thông tin'})]));
     var me=JSON.parse(JSON.stringify(XT_DL.a.ME));
-    /* 23/12/2026: bản demo mở ô Văn bản pháp luật (dữ liệu tĩnh) và Hoạt động chuyên môn (chức năng riêng từ 16/12 – dữ liệu mẫu cũ chưa có quyền) */
-    me.rieng=Object.assign({},me.rieng||{},{VB:true,CM:true});
+    /* 23/12/2026: bản demo mở ô Văn bản pháp luật (dữ liệu tĩnh); KHÔNG có Hoạt động chuyên môn (theo yêu cầu người dùng) */
+    me.rieng=Object.assign({},me.rieng||{},{VB:true,CM:false});
     route(me);
   };
   s.onerror=function(){show([msgCard('Không tải được dữ liệu mẫu. Kiểm tra mạng rồi thử lại.',true,[retry(xtBoot)])])};
