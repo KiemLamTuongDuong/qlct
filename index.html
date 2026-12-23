@@ -272,7 +272,10 @@ function xtBoot(){
     if(!XT_DL){show([msgCard('Không tải được dữ liệu mẫu.',true,[retry(xtBoot)])]);return}
     document.body.classList.add('xemthu');
     if(!$('xtdai'))document.body.appendChild(el('div',{id:'xtdai',class:'xtdai'},[el('span',{text:'👁️ BẢN DEMO – dữ liệu mẫu, không lưu được thông tin'})]));
-    route(JSON.parse(JSON.stringify(XT_DL.a.ME)));
+    var me=JSON.parse(JSON.stringify(XT_DL.a.ME));
+    /* 23/12/2026: bản demo mở ô Văn bản pháp luật (dữ liệu tĩnh) và Hoạt động chuyên môn (chức năng riêng từ 16/12 – dữ liệu mẫu cũ chưa có quyền) */
+    me.rieng=Object.assign({},me.rieng||{},{VB:true,CM:true});
+    route(me);
   };
   s.onerror=function(){show([msgCard('Không tải được dữ liệu mẫu. Kiểm tra mạng rồi thử lại.',true,[retry(xtBoot)])])};
   document.head.appendChild(s);
@@ -475,7 +478,7 @@ window.addEventListener('resize',sauCheDoMayTinh);window.addEventListener('orien
 document.addEventListener('DOMContentLoaded',sauCheDoMayTinh);setTimeout(sauCheDoMayTinh,0);
 
 /* ===== CỠ CHỮ (mỗi máy chọn riêng) ===== */
-var BAN_APP='2.4';
+var BAN_APP='2.5';
 var CO_CHU='1';try{CO_CHU=localStorage.getItem('qlct_cochu')||'1'}catch(e){}
 function apCoChu(){var a=$('app');if(a)a.style.zoom=CO_CHU==='1'?'':CO_CHU}
 function datCoChu(v){CO_CHU=v;try{localStorage.setItem('qlct_cochu',v)}catch(e){}apCoChu()}
@@ -763,6 +766,8 @@ var KHACH_DV=null;   // {dt:'' (UBND xã) | tên đơn vị, xa}
 function khachDvKey(){return 'qlct_khach_dv'}
 function khachTenDv(d){return d.dt?d.dt:'UBND xã '+d.xa}
 function khachBoot(){
+  /* 23/12/2026: quay lại từ Văn bản pháp luật → về màn nhập số liệu ngay, không tải lại cấu hình */
+  if(SLTCFG&&SLTCFG.khach&&KHACH_DV){sltRender('nhap');return}
   show([msgCard('Đang tải…')]);
   call('SLT_CAUHINH').then(function(r){
     if(!r||!r.ok){show([msgCard((r&&r.message)||'Lỗi',true,[retry(khachBoot)])]);return}
@@ -793,7 +798,9 @@ function khachChonDv(){
     el('div',{class:'mut',text:'Chọn đơn vị của bạn (máy này sẽ nhớ cho lần sau):'}),
     el('label',{class:'khchon'},[loai1,el('span',{},[el('b',{text:'UBND xã'}),el('br'),el('span',{class:'mut',text:'Số liệu chung của xã: khai thác, trồng rừng, chi trả BVR, giám sát, chữa cháy, tuần tra, tuyên truyền của xã/cộng đồng…'})])]),o1,
     el('label',{class:'khchon'},[loai2,el('span',{},[el('b',{text:'Chủ rừng / đơn vị khác'}),el('br'),el('span',{class:'mut',text:'Công ty, Ban quản lý rừng, cộng đồng…: tuần tra, tuyên truyền, trồng rừng phòng hộ/đặc dụng, chi trả BVR, chữa cháy, diễn tập (Công ty: thêm sản xuất cây giống)'})])]),o2,
-    nut])],KHACH_DV?function(){sltRender('nhap')}:null);
+    nut,
+    /* 23/12/2026: khách tra cứu văn bản pháp luật (không cần chọn đơn vị) */
+    el('button',{class:'s',style:'width:100%;margin-top:10px',text:'⚖️ Tra cứu văn bản pháp luật',onclick:vbHome})])],KHACH_DV?function(){sltRender('nhap')}:null);
 }
 function khachHetView(m){
   show([el('div',{class:'card baotri'},[el('div',{class:'ic',text:'🔗'}),el('p',{class:'hello',text:'Link không còn hiệu lực'}),
@@ -2906,10 +2913,12 @@ function sltHome(tab,preset){
 function sltRender(tab,preset){
   var t1=el('button',{class:tab==='nhap'?'on':'',text:'Nhập số liệu',onclick:function(){sltRender('nhap')}});
   var t2=el('button',{class:tab==='ds'?'on':'',text:'Đã nhập',onclick:function(){sltRender('ds')}});
+  /* 23/12/2026: link khách có thêm thẻ "⚖️ Văn bản" – tra cứu văn bản pháp luật (vanban.js, dữ liệu tĩnh, không gọi máy chủ) */
+  var t3=SLTCFG.khach?el('button',{text:'⚖️ Văn bản',onclick:vbHome}):null;
   var body=el('div',{});
   var dau=SLTCFG.khach&&KHACH_DV?el('div',{class:'card khdau'},[el('div',{class:'top'},[el('div',{},[el('div',{class:'mut',text:'Nhập số liệu tháng cho'}),el('div',{class:'hd',text:khachTenDv(KHACH_DV)})]),
     el('button',{class:'s',style:'padding:6px 12px;flex:0 0 auto',text:'Đổi đơn vị',onclick:khachChonDv})])]):null;
-  show([dau,el('div',{class:'tabs'},[t1,t2]),body],SLTCFG.khach?null:function(){boot()});
+  show([dau,el('div',{class:'tabs'},[t1,t2,t3]),body],SLTCFG.khach?null:function(){boot()});
   if(tab==='nhap')sltForm(body,preset);else sltList(body);
 }
 function sltForm(body,preset){
