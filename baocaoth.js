@@ -187,7 +187,11 @@ function bcTrichYeu(loai,ky){
 /* Nhóm văn bản theo lĩnh vực (theo ký hiệu và trích yếu) để đưa vào đúng mục */
 var BC_KT=/diễn biến|dbr|chi trả|dvmtr|erpa|hỗ trợ bảo vệ rừng|kinh phí hỗ trợ|khoanh nuôi|trồng rừng|quy hoạch|3 loại rừng|ba loại rừng|lâm sinh|giống|khai thác rừng trồng|nghiệm thu|giao rừng|giao đất|chương trình|dự án|1719|809|tái sinh/i;
 var BC_NV=/cán bộ|công chức|viên chức|lương|con dấu|thi đua|khen thưởng|tham nhũng|tiêu cực|lãng phí|ứng xử|xung đột lợi ích|ioffice|xếp loại|tài chính|tài sản|dự toán|kế toán|quyết toán|nội quy|quy chế (làm việc|chi tiêu|dân chủ)|nghỉ phép|đảng|công đoàn|đoàn thanh niên|cải cách hành chính|chuyển đổi số/i;
+/* 30/12/2026: văn bản ghi rõ bộ phận/lĩnh vực (nhật ký "Tham mưu văn bản") → mục theo bộ phận: Pháp chế → 3, Kỹ thuật → 4, Hành chính → 5;
+   văn bản cũ chưa có bộ phận: đoán theo số ký hiệu, trích yếu như trước */
 function bcNhomVb(v){
+  var bp=String(v.bp||'');
+  if(bp==='Pháp chế')return 'pc';if(bp==='Kỹ thuật')return 'kt';if(bp==='Hành chính')return 'nv';
   var kh=String(v.so||'').toUpperCase(),t=String(v.ty||'');
   if(/-KT\b|\/KT\b/.test(kh)||BC_KT.test(t))return 'kt';
   if(/-TCHC|-VP\b|-HC\b|-TC\b/.test(kh)||BC_NV.test(t))return 'nv';
@@ -205,7 +209,8 @@ function bcDsVb(ds){return ds.map(bcDongVb).join('\n').replace(/;$/,'.')}
 
 function nqMuc(ky,s,ch){
   var k=bcKyNQ(ky),t='tháng '+k.m+'/'+k.y,S=s.s,LK=s.lk,tenCb=ch.tenChiBo||('Chi bộ '+bbDonVi());
-  var vb={pc:[],kt:[],nv:[]};(S.vb||[]).forEach(function(v){vb[bcNhomVb(v)].push(v)});
+  /* 30/12/2026: báo cáo NQ chi bộ chỉ ghi nhận văn bản của Hạt Kiểm lâm (bỏ văn bản UBND xã ban hành) */
+  var vb={pc:[],kt:[],nv:[]};(S.vb||[]).filter(function(v){return String(v.cq||'').indexOf('UBND xã')!==0}).forEach(function(v){vb[bcNhomVb(v)].push(v)});
   var M=[];
   M.push({id:'mo',cap:-1,td:'',tu:true,nd:tenCb+' đánh giá kết quả thực hiện Nghị quyết Chi bộ tháng '+k.m+' năm '+k.y+' như sau:'});
   M.push({id:'xdd',cap:1,td:'I. Công tác xây dựng Đảng.',nd:[
@@ -636,7 +641,16 @@ function bctSua(){
   show(the,function(){nkHome('ds')});
 }
 function bctWord(){
-  var r=BCT.r,bc=BCT.bc,n=bcNgayVB(bc.ngay||r.homNay),T=bctThang(r.thang),T2=bctThang(r.thangSau);
+  var r=BCT.r,bc=BCT.bc,d=bctDuLieu(r,bc);
+  thongBao('Đang tạo file Word…',1500);
+  DOCX.tao('bc_thang_kldb.docx',d).then(function(blob){
+    chiaSeFile(blob,bctTenFile(r,bc),'📄');
+  }).catch(function(e){alert('Không tạo được file Word: '+errMsg(e))});
+}
+function bctTenFile(r,bc){return 'Bao cao thang '+r.thang.slice(5)+'.'+r.thang.slice(0,4)+' KLDB '+String(bc.xa).replace(/[^\wÀ-ỹ ]/g,'')+'.docx'}
+/* dữ liệu điền mẫu Word (tách khỏi bctWord 30/12/2026 để xuất toàn hạt) */
+function bctDuLieu(r,bc){
+  var n=bcNgayVB(bc.ngay||r.homNay),T=bctThang(r.thang),T2=bctThang(r.thangSau);
   var vao=function(id){return bc.muc.filter(function(m){return m.id===id})[0]};
   var L=[bc.mo,'**I. KẾT QUẢ THỰC HIỆN NHIỆM VỤ TRONG THÁNG.','**1. Công tác tuyên truyền pháp luật, phòng cháy và chữa cháy rừng.'];
   var them=function(id){var m=vao(id);L.push('**'+m.td);String(m.nd||'').split('\n').forEach(function(x){if(x.trim())L.push(x.replace(/\s+$/,''))})};
@@ -652,8 +666,33 @@ function bctWord(){
     trichYeu:'Đánh giá kết quả hoạt động tháng '+T+'\nKế hoạch thực hiện nhiệm vụ tháng '+T2,
     noiDung:L.join('\n'),noiDung2:L2.join('\n'),nguoiKy:r.ten,
     dv:bc.dv.filter(function(x){return String(x.ten||'').trim()}).map(function(x,i){return Object.assign({},x,{stt:String(i+1)})})};
-  thongBao('Đang tạo file Word…',1500);
-  DOCX.tao('bc_thang_kldb.docx',d).then(function(blob){
-    chiaSeFile(blob,'Bao cao thang '+r.thang.slice(5)+'.'+r.thang.slice(0,4)+' KLDB '+String(bc.xa).replace(/[^\wÀ-ỹ ]/g,'')+'.docx','📄');
-  }).catch(function(e){alert('Không tạo được file Word: '+errMsg(e))});
+  return d;
 }
+/* 30/12/2026: BÁO CÁO THÁNG TOÀN HẠT – quản trị / giao việc: tạo báo cáo tháng của từng kiểm lâm địa bàn (bản đã sửa trên máy nếu có,
+   không thì bản tự tổng hợp), gói thành một file .zip (mỗi người một file Word). ds = họ tên; nut/msg: nút bấm và chỗ báo tiến độ. */
+window.bctToanHat=function(thang,ds,nut,msg){
+  if(!ds.length){alert('Không có kiểm lâm địa bàn nào (cột Địa bàn trong danh sách cán bộ).');return}
+  var files=[],loi=[],i=0,dung={};
+  nut.disabled=true;
+  var bao=function(t){msg.innerHTML='';msg.appendChild(el('div',{class:'mut',text:t}))};
+  var buoc=function(){
+    if(i>=ds.length)return Promise.resolve();
+    var ten=ds[i++];bao('Đang làm báo cáo tháng '+bctThang(thang)+' – '+i+'/'+ds.length+': '+ten+'…');
+    return call('NK_BCT',{thang:thang,nguoi:ten}).then(function(r){
+      if(!r||!r.ok){loi.push(ten+': '+((r&&r.message)||'lỗi'));return}
+      var luu=null;try{luu=JSON.parse(localStorage.getItem(bctKhoa(r.ten,r.thang))||'null')}catch(e){}
+      var bc=luu&&luu.muc?luu:bctTao(r);
+      return DOCX.tao('bc_thang_kldb.docx',bctDuLieu(r,bc)).then(function(b){return b.arrayBuffer()}).then(function(ab){
+        var f=bctTenFile(r,bc).replace(/\.docx$/,'')+' - '+r.ten,k=f,n=2;while(dung[k])k=f+' ('+(n++)+')';dung[k]=1;
+        files.push({n:k+'.docx',d:new Uint8Array(ab)});
+      });
+    }).catch(function(e){loi.push(ten+': '+errMsg(e))}).then(buoc);
+  };
+  buoc().then(function(){
+    nut.disabled=false;msg.innerHTML='';
+    if(!files.length){msg.appendChild(el('div',{class:'err',text:'Không tạo được báo cáo nào. '+loi.join('; ')}));return}
+    msg.appendChild(el('div',{class:'ok',text:'Báo cáo tháng '+bctThang(thang)+': '+files.length+' kiểm lâm địa bàn'+(loi.length?' (lỗi: '+loi.join('; ')+')':'')+'.'}));
+    var p=thang.split('-');
+    chiaSeFile(XL.zip(files,'application/zip'),'BaoCaoThang_KLDB_ToanHat_T'+p[1]+'_'+p[0]+'.zip','📄');
+  });
+};

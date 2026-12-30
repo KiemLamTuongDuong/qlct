@@ -478,7 +478,7 @@ window.addEventListener('resize',sauCheDoMayTinh);window.addEventListener('orien
 document.addEventListener('DOMContentLoaded',sauCheDoMayTinh);setTimeout(sauCheDoMayTinh,0);
 
 /* ===== CỠ CHỮ (mỗi máy chọn riêng) ===== */
-var BAN_APP='2.6';
+var BAN_APP='2.7';
 var CO_CHU='1';try{CO_CHU=localStorage.getItem('qlct_cochu')||'1'}catch(e){}
 function apCoChu(){var a=$('app');if(a)a.style.zoom=CO_CHU==='1'?'':CO_CHU}
 function datCoChu(v){CO_CHU=v;try{localStorage.setItem('qlct_cochu',v)}catch(e){}apCoChu()}
@@ -1995,7 +1995,7 @@ function nkForm(body,edit,preset){
     ddTxt.value=rest;
   }
   function ddGet(){var a=ddTxt.value.trim(),b=ddXa.value;if(a&&b&&a.toLowerCase().indexOf(b.toLowerCase())>=0)return a;return [a,b].filter(Boolean).join(', ')}
-  ddSet(edit?edit.dd:(preset.dd||CFG.diaBan||''));
+  ddSet(edit?edit.dd:(preset.dd||''));   // 30/12/2026: ghi mới mặc định "Không chọn xã" (trước đây lấy địa bàn của người nhập)
   var search=el('input',{type:'text',placeholder:'Tìm tên…'});
   var pickBox=el('div',{class:'pick'});
   var chosen={};
@@ -2033,7 +2033,21 @@ function nkForm(body,edit,preset){
       hang.push({lb:[f.label,f.req?el('i',{text:' *'}):null],node:inp,w:f.k==='tk'?1.4:(f.t==='date'?1.4:1),rieng:rong});
     });
     xepHang(fieldBox,hang,3);
+    vbCq();
   }
+  /* 30/12/2026: tham mưu văn bản – "Bộ phận/lĩnh vực" chỉ hiện khi cơ quan ban hành là Hạt Kiểm lâm; UBND xã → xã theo ô Địa điểm */
+  var vbGhi=el('div',{class:'hint'});
+  function vbCq(){
+    var cq=fieldBox.querySelector('[data-k="vb_cq"]'),bp=fieldBox.querySelector('[data-k="vb_bp"]');
+    if(!cq)return;
+    var hat=cq.value==='Hạt Kiểm lâm',o=bp&&bp.parentNode;
+    if(o)o.style.display=hat?'':'none';
+    if(bp&&!hat)bp.value='';
+    if(!cq.dataset.nghe){cq.dataset.nghe=1;cq.addEventListener('change',vbCq)}
+    if(!vbGhi.isConnected)cq.closest('.lsr').after(vbGhi);
+    vbGhi.textContent=cq.value==='UBND xã'?(ddXa.value?'Văn bản của UBND xã '+ddXa.value+' (theo xã ở ô Địa điểm).':'UBND xã nào ban hành: chọn xã ở ô Địa điểm bên dưới.'):'';
+  }
+  ddXa.addEventListener('change',vbCq);
   hdSel.addEventListener('change',function(){drawFields();var h=hdSel.value===''?null:CFG.hoatDong[+hdSel.value];ghepHint.textContent=h&&h.ghep?'Hoạt động này được ghi chung buổi với hoạt động khác.':''});
   if(edit){
     CFG.hoatDong.forEach(function(h,i){if(h.name===edit.hd)hdSel.value=String(i)});
@@ -2154,6 +2168,9 @@ function nkForm(body,edit,preset){
     if(!ks.length){baoThieu(calBox,'Chưa chọn ngày thực hiện – chạm vào ngày trên lịch.');return}
     if(!buoi){baoThieu(seg,'Chưa chọn buổi – bắt buộc.');return}
     if(!kiemONk(fieldBox,h))return;   // thiếu số lô, diện tích… → chưa lưu, nhảy tới ô cần điền
+    var vbC=fieldBox.querySelector('[data-k="vb_cq"]');   // 30/12/2026: tham mưu văn bản – cơ quan ban hành
+    if(vbC&&!vbC.value){baoThieu(vbC,'Chọn cơ quan ban hành văn bản.');return}
+    if(vbC&&vbC.value==='UBND xã'&&CFG.coDiaDiem&&!ddXa.value){baoThieu(ddXa,'Văn bản do UBND xã ban hành: chọn xã ở ô Địa điểm.');return}
     var f={};
     Array.prototype.forEach.call(fieldBox.querySelectorAll('[data-k]'),function(i){var v=String(i.value).trim();f[i.getAttribute('data-k')]=v});
     var cung=Object.keys(chosen).filter(function(k){return chosen[k]});
@@ -2227,7 +2244,8 @@ function nkList(body){
   var xm=el('button',{class:'s',text:'📄 Xuất nhật ký',onclick:function(){
     if(!thang.value){alert('Chọn tháng trước.');return}
     var tc=tatCa?!!tatCa.value:false,ng=nguoi?nguoi.value:'';
-    if(tc&&!ng){alert('Đang xem tất cả cán bộ: hãy chọn một người ở ô "Lọc theo người" để xuất nhật ký của người đó.');return}
+    /* 30/12/2026: đang xem tất cả cán bộ, không lọc người → xuất toàn hạt (mỗi cán bộ một sheet) */
+    if(tc&&!ng){nkXuatMau({thang:thang.value,tatCa:true,nguoi:'',caHat:1},'toàn hạt');return}
     nkXuatMau({thang:thang.value,tatCa:tc,nguoi:ng},tc?ng:CFG.ten);
   }});
   /* Biểu 03: người thường xuất của mình; quản trị xuất cho người đang lọc, hoặc tất cả cán bộ (mỗi người một sheet) */
@@ -2241,7 +2259,15 @@ function nkList(body){
   var bct=el('button',{class:'s',text:'📋 Báo cáo tháng',onclick:function(){
     if(!thang.value){alert('Chọn tháng trước.');return}
     var tc=tatCa?!!tatCa.value:false,ng=nguoi?nguoi.value:'';
-    if(tc&&!ng){alert('Đang xem tất cả cán bộ: hãy chọn một người ở ô "Lọc theo người" để làm báo cáo tháng của người đó.');return}
+    /* 30/12/2026: đang xem tất cả cán bộ, không lọc người → báo cáo tháng toàn hạt (mỗi kiểm lâm địa bàn một file Word, gói .zip) */
+    if(tc&&!ng){
+      var ds=((CFG.tatCaNguoi||CFG.nguoi)||[]).filter(function(n){return String(n.dia||'').trim()}).map(function(n){return n.ten});
+      if(!confirm('Tạo báo cáo tháng '+thang.value.slice(5)+'/'+thang.value.slice(0,4)+' cho '+ds.length+' kiểm lâm địa bàn (mỗi người một file Word, gói chung một file .zip)?\nMuốn làm/sửa báo cáo của một người: chọn người đó ở "Lọc theo người".'))return;
+      var chay=function(){window.bctToanHat(thang.value,ds,bct,b3msg)};
+      if(window.bctToanHat)chay();
+      else napMaCn('baocaoth.js',function(){if(window.bctToanHat)chay();else alert('Không mở được báo cáo tháng.')},function(){alert('Không tải được chức năng báo cáo (cần có mạng).')});
+      return;
+    }
     bctMo(thang.value,tc?ng:CFG.ten);
   }});
   ctr.push(el('p',{},[go,' ',xm,' ',bct,' ',b3,' ',xb]),b3msg);
@@ -4390,6 +4416,21 @@ function nutExcel(ma,fn){return el('button',{class:'s',text:'📥 Xuất Excel',
 function nkKyKey(){return 'qlct_nkky:'+((phien()||{}).email||'')}
 function nkKyLay(){try{var a=JSON.parse(localStorage.getItem(nkKyKey())||'null');if(Array.isArray(a))return a}catch(e){}return [{td:'',ten:''},{td:'',ten:''}]}
 /* hộp chọn người ký xác nhận (thêm, bớt; nhớ trên máy cho lần sau) rồi tạo file */
+/* 30/12/2026: lấy sổ nhật ký toàn hạt. Máy chủ mới: một lần gọi NK_DS {mau, caHat}; máy chủ cũ (chưa cài NhatKy.gs mới) báo
+   "hãy chọn một người" → lấy lần lượt từng cán bộ. Trả {ok, caHat:true, ds:[{nguoi, ds}]} (bỏ người không có nhật ký). */
+function nkLayCaHat(q,msg){
+  return call('NK_DS',Object.assign({},q,{mau:1,caHat:1})).then(function(r){
+    if(r&&r.ok&&r.caHat)return r;
+    if(r&&r.ok===false&&!/chọn một người/i.test(r.message||''))return r;
+    var ds=((CFG&&(CFG.tatCaNguoi||CFG.nguoi))||[]).map(function(n){return n.ten}),out=[],i=0;
+    var buoc=function(){
+      if(i>=ds.length)return {ok:true,caHat:true,ds:out};
+      var t=ds[i++];if(msg){msg.innerHTML='';msg.appendChild(el('div',{class:'mut',text:'Đang lấy nhật ký '+i+'/'+ds.length+': '+t+'…'}))}
+      return call('NK_DS',{thang:q.thang,tatCa:true,nguoi:t,mau:1}).then(function(x){if(x&&x.ok&&x.ds&&x.ds.length)out.push(x);return buoc()});
+    };
+    return buoc();
+  });
+}
 function nkXuatMau(q,ten){
   var ky=nkKyLay(),box=el('div',{}),msg=el('div',{});
   function ve(){
@@ -4409,17 +4450,18 @@ function nkXuatMau(q,ten){
   var nut=el('button',{class:'p',text:'📄 Tạo file Excel',onclick:function(){
     try{localStorage.setItem(nkKyKey(),JSON.stringify(ky.map(function(k){return {td:String(k.td||'').trim(),ten:String(k.ten||'').trim()}})))}catch(e){}
     nut.disabled=true;msg.innerHTML='';msg.appendChild(el('div',{class:'mut',text:'Đang lấy nhật ký…'}));
-    call('NK_DS',Object.assign({},q,{mau:1})).then(function(r){
+    (q.caHat?nkLayCaHat(q,msg):call('NK_DS',Object.assign({},q,{mau:1}))).then(function(r){
       nut.disabled=false;msg.innerHTML='';
       if(!r||!r.ok){msg.appendChild(el('div',{class:'err',text:(r&&r.message)||'Không lấy được dữ liệu.'}));return}
-      var blob;try{blob=NKX.tao(r,q.thang,ky)}catch(e){msg.appendChild(el('div',{class:'err',text:'Không tạo được file: '+errMsg(e)}));return}
+      if(r.caHat&&!r.ds.length){msg.appendChild(el('div',{class:'err',text:'Tháng này chưa có cán bộ nào ghi nhật ký.'}));return}
+      var blob;try{blob=r.caHat?NKX.goi(r.ds.map(function(x){return NKX.sheet(x,q.thang,ky)}),q.thang):NKX.tao(r,q.thang,ky)}catch(e){msg.appendChild(el('div',{class:'err',text:'Không tạo được file: '+errMsg(e)}));return}
       ov.remove();
-      chiaSeFile(blob,'NhatKy_'+khongDauTen(r.nguoi.ten)+'_T'+p[1]+'_'+p[0]+'.xlsx','📄');
+      chiaSeFile(blob,'NhatKy_'+(r.caHat?'ToanHat':khongDauTen(r.nguoi.ten))+'_T'+p[1]+'_'+p[0]+'.xlsx','📄');
     }).catch(function(e){nut.disabled=false;msg.innerHTML='';msg.appendChild(el('div',{class:'err',text:errMsg(e)}))});
   }});
   var ov=el('div',{class:'xlov',onclick:function(e){if(e.target===ov)ov.remove()}},[el('div',{class:'xlbox',style:'max-height:90vh;overflow:auto'},[
     el('div',{class:'gt',text:'Xuất nhật ký tháng '+p[1]+'/'+p[0]+' – '+ten}),
-    el('div',{class:'hint',text:'Người ký xác nhận (in ở cuối trang, từ trái sang phải). Chức danh để trống thì in dòng chấm để ghi tay. Người thực hiện ('+ten+') luôn ký ở góc phải. Danh sách được nhớ cho lần sau.'}),
+    el('div',{class:'hint',text:'Người ký xác nhận (in ở cuối trang, từ trái sang phải). Chức danh để trống thì in dòng chấm để ghi tay. '+(q.caHat?'Mỗi cán bộ một sheet; người thực hiện (cán bộ của sheet) luôn ký ở góc phải.':'Người thực hiện ('+ten+') luôn ký ở góc phải.')+' Danh sách được nhớ cho lần sau.'}),
     dl,box,el('button',{class:'s',text:'＋ Thêm người ký',onclick:function(){ky.push({td:'',ten:''});ve()}}),
     el('div',{style:'height:12px'}),nut,msg,el('div',{style:'height:8px'}),el('button',{class:'s',text:'Đóng',onclick:function(){ov.remove()}})])]);
   document.body.appendChild(ov);
@@ -4432,6 +4474,7 @@ var NKX={
     h.fields.forEach(function(fd){
       var v=e.f[fd.k];if(v===''||v===null||v===undefined||fd.k==='ls_dv')return;
       if(fd.k==='ls_sl'){out.push('Số lượng/khối lượng: '+String(v).replace('.',',')+(e.f.ls_dv?' '+e.f.ls_dv:''));return}   // 16/12/2026: xác minh nguồn gốc lâm sản
+      if(fd.k==='vb_cq'&&v==='UBND xã'){var xv='';(CFG.xa||[]).forEach(function(x){if(!xv&&String(e.dd||'').toLowerCase().indexOf(x.toLowerCase())>=0)xv=x});out.push('Cơ quan ban hành: UBND xã'+(xv?' '+xv:''));return}   // 30/12/2026
       var m=String(fd.label).match(/^(.*?)\s*\(([^)]*)\)\s*$/),nhan=m?m[1]:fd.label,dv=m&&/^(m2|m3|ha|đồng|kg|con|cây|người)$/i.test(m[2])?' '+m[2]:'';
       if(fd.t==='date'&&/^\d{4}-\d{2}-\d{2}/.test(v))v=fmtVN(String(v).slice(0,10));
       else if(typeof v==='number')v=fd.t==='dec'?String(v).replace('.',','):fmtN(v);
@@ -4462,7 +4505,8 @@ var NKX={
     '<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
     '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
   /* r: kết quả NK_DS {mau:1}; ky: [{td, ten}] người ký xác nhận → Blob .xlsx đúng mẫu NHAT_KY_CONG_TAC */
-  tao:function(r,thang,ky){
+  /* một cán bộ → XML một sheet (30/12/2026: tách để xuất nhiều cán bộ trong một file) */
+  sheet:function(r,thang,ky){
     var W=[6,18.29,25.29,46.43,25.57,12.43],m=thang.split('-'),ten=r.nguoi.ten,rows=[],mg=[];
     var dia=String(r.nguoi.dia||'').trim();if(dia&&!/^(xã|phường|thị trấn)\s/i.test(dia))dia='xã '+dia;
     function c(ref,v,s){v=v===undefined||v===null?'':v;
@@ -4516,16 +4560,31 @@ var NKX={
       '<mergeCells count="'+mg.length+'">'+mg.map(function(a){return '<mergeCell ref="'+a+'"/>'}).join('')+'</mergeCells>'+
       '<pageMargins left="0.59" right="0.59" top="0.59" bottom="0.79" header="0.31" footer="0.31"/>'+
       '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;CTrang &amp;P/&amp;N</oddFooter></headerFooter></worksheet>';
-    var tenSheet='Nhật ký T'+Number(m[1])+'-'+m[0],X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-    return XL.zip([
-      {n:'[Content_Types].xml',d:X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'},
+    return {x:x,ten:ten};
+  },
+  tao:function(r,thang,ky){return NKX.goi([NKX.sheet(r,thang,ky)],thang)},
+  /* đóng gói các sheet thành một file .xlsx; nhiều sheet thì tên sheet = họ tên cán bộ */
+  goi:function(ds,thang){
+    var m=thang.split('-'),X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',dung={};
+    var ten=ds.map(function(o,i){
+      if(ds.length===1)return 'Nhật ký T'+Number(m[1])+'-'+m[0];
+      var t=String(o.ten||('Cán bộ '+(i+1))).replace(/[\[\]:*?\/\\']/g,' ').trim().slice(0,28)||('Cán bộ '+(i+1)),k=t,n=2;
+      while(dung[k.toLowerCase()])k=t.slice(0,26)+' '+(n++);dung[k.toLowerCase()]=1;return k;
+    });
+    var files=[
+      {n:'[Content_Types].xml',d:X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+
+        ds.map(function(o,i){return '<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'}).join('')+'</Types>'},
       {n:'_rels/.rels',d:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
-      {n:'xl/workbook.xml',d:X+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+XL.esc(tenSheet)+'" sheetId="1" r:id="rId1"/></sheets>'+
-        '<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">\''+XL.esc(tenSheet)+'\'!$9:$9</definedName></definedNames></workbook>'},
-      {n:'xl/_rels/workbook.xml.rels',d:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
-      {n:'xl/styles.xml',d:NKX.styles},
-      {n:'xl/worksheets/sheet1.xml',d:x}
-    ]);
+      {n:'xl/workbook.xml',d:X+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+
+        ten.map(function(t,i){return '<sheet name="'+XL.esc(t)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>'}).join('')+'</sheets><definedNames>'+
+        ten.map(function(t,i){return '<definedName name="_xlnm.Print_Titles" localSheetId="'+i+'">\''+XL.esc(t)+'\'!$9:$9</definedName>'}).join('')+'</definedNames></workbook>'},
+      {n:'xl/_rels/workbook.xml.rels',d:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+        ds.map(function(o,i){return '<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>'}).join('')+
+        '<Relationship Id="rId'+(ds.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+      {n:'xl/styles.xml',d:NKX.styles}
+    ];
+    ds.forEach(function(o,i){files.push({n:'xl/worksheets/sheet'+(i+1)+'.xml',d:i?o.x.replace(' tabSelected="1"',''):o.x})});
+    return XL.zip(files);
   }
 };
 
