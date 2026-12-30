@@ -210,7 +210,7 @@ function bcDsVb(ds){return ds.map(bcDongVb).join('\n').replace(/;$/,'.')}
 function nqMuc(ky,s,ch){
   var k=bcKyNQ(ky),t='tháng '+k.m+'/'+k.y,S=s.s,LK=s.lk,tenCb=ch.tenChiBo||('Chi bộ '+bbDonVi());
   /* 30/12/2026: báo cáo NQ chi bộ chỉ ghi nhận văn bản của Hạt Kiểm lâm (bỏ văn bản UBND xã ban hành) */
-  var vb={pc:[],kt:[],nv:[]};(S.vb||[]).filter(function(v){return String(v.cq||'').indexOf('UBND xã')!==0}).forEach(function(v){vb[bcNhomVb(v)].push(v)});
+  var vb={pc:[],kt:[],nv:[]};(S.vb||[]).filter(function(v){return String(v.cq||'').indexOf('UBND xã')!==0&&v.bp!=='Công tác Đảng'}).forEach(function(v){vb[bcNhomVb(v)].push(v)});
   var M=[];
   M.push({id:'mo',cap:-1,td:'',tu:true,nd:tenCb+' đánh giá kết quả thực hiện Nghị quyết Chi bộ tháng '+k.m+' năm '+k.y+' như sau:'});
   M.push({id:'xdd',cap:1,td:'I. Công tác xây dựng Đảng.',nd:[
@@ -495,15 +495,18 @@ function bctKhoa(ten,thang){return 'qlct_bct:'+((phien()||{}).email||'')+':'+ten
 function bctNg(s){var p=String(s||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:String(s||'')}
 function bctThang(t){var p=t.split('-');return Number(p[1])+'/'+p[0]}
 function bctXa(r){return r.xa.length?r.xa.join(', '):'…'}
-function nkBaoCaoThang(thang,ten){
-  show([msgCard('Đang tổng hợp nhật ký tháng '+bctThang(thang)+'…')],boot);
-  call('NK_BCT',{thang:thang,nguoi:ten}).then(function(r){
-    if(!r||!r.ok){show([msgCard((r&&r.message)||'Lỗi',true,[retry(function(){nkBaoCaoThang(thang,ten)})])],boot);return}
+/* 30/12/2026: xa → báo cáo THEO ĐỊA BÀN (gộp mọi cán bộ phụ trách xã đó); không có xa → báo cáo cá nhân */
+function bctKhoaR(r){return r.theoXa?'DB:'+r.theoXa:r.ten}
+function bctTenHien(r){return r.theoXa?'Địa bàn xã '+r.theoXa+' ('+(r.thanhVien||[]).join(', ')+')':r.ten}
+function nkBaoCaoThang(thang,ten,xa){
+  show([msgCard('Đang tổng hợp nhật ký tháng '+bctThang(thang)+(xa?' – địa bàn xã '+xa:'')+'…')],boot);
+  call('NK_BCT',xa?{thang:thang,nguoi:ten,xa:xa}:{thang:thang,nguoi:ten}).then(function(r){
+    if(!r||!r.ok){show([msgCard((r&&r.message)||'Lỗi',true,[retry(function(){nkBaoCaoThang(thang,ten,xa)})])],boot);return}
     BCT.r=r;
-    var luu=null;try{luu=JSON.parse(localStorage.getItem(bctKhoa(r.ten,r.thang))||'null')}catch(e){luu=null}
+    var luu=null;try{luu=JSON.parse(localStorage.getItem(bctKhoa(bctKhoaR(r),r.thang))||'null')}catch(e){luu=null}
     BCT.bc=luu&&luu.muc?luu:bctTao(r);BCT.coNhap=!!(luu&&luu.muc);
     bctSua();
-  }).catch(function(e){show([msgCard('Lỗi: '+errMsg(e),true,[retry(function(){nkBaoCaoThang(thang,ten)})])],boot)});
+  }).catch(function(e){show([msgCard('Lỗi: '+errMsg(e),true,[retry(function(){nkBaoCaoThang(thang,ten,xa)})])],boot)});
 }
 /* các mục báo cáo từ dữ liệu */
 function bctTao(r){
@@ -513,7 +516,10 @@ function bctTao(r){
   var co=function(e,re,keys){return (keys||[]).some(function(k){return n(e.f[k])})||re.test(e.hd)};
   var lay=function(re,keys){return nk.filter(function(e){if(dung[e.i])return false;var ok=co(e,re,keys);if(ok)dung[e.i]=1;return ok})};
   var noi=function(e){var x=[e.nd,e.dd].filter(Boolean).join(', tại ');return x};
-  var cung=function(e){var d=[e.nhap].concat(e.cung||[]).filter(function(t){return t!==r.ten});return d.length?' (cùng '+d.join(', ')+(e.khac&&e.khac.length?', '+e.khac.join(', '):'')+')':''};
+  var cung=function(e){
+    if(r.theoXa){var a=[e.nhap].concat(e.cung||[],e.khac||[]).filter(Boolean);return a.length?' ('+a.join(', ')+')':''}   /* địa bàn: ghi rõ ai làm */
+    var d=[e.nhap].concat(e.cung||[]).filter(function(t){return t!==r.ten});return d.length?' (cùng '+d.join(', ')+(e.khac&&e.khac.length?', '+e.khac.join(', '):'')+')':''};
+  var ai=function(e){return r.theoXa?cung(e):''};   /* báo cáo địa bàn: mọi dòng ghi rõ người thực hiện */
   var sltCua=function(k){var s=0;r.slt.forEach(function(x){s+=n(x.f[k])});return s};
   var M=[],T_=function(id,td,nd){M.push({id:id,td:td,nd:nd})};
   // 1. tuyên truyền, PCCCR
@@ -523,7 +529,7 @@ function bctTao(r){
   else l.push('Trong tháng chưa tổ chức tuyên truyền pháp luật.');
   T_('pl','1.1. Công tác tuyên truyền pháp luật: (số buổi, địa điểm, số người tham gia, nội dung tuyên truyền):',l.join('\n'));
   var pc=lay(/cháy|pccc|diễn tập/i,['pc_dot']);l=[];
-  pc.forEach(function(e){l.push('- Ngày '+bctNg(e.ngay)+': '+e.hd+(e.nd?': '+e.nd:'')+(e.dd?', tại '+e.dd:'')+'.')});
+  pc.forEach(function(e){l.push('- Ngày '+bctNg(e.ngay)+': '+e.hd+(e.nd?': '+e.nd:'')+(e.dd?', tại '+e.dd:'')+ai(e)+'.')});
   if(sltCua('ccr'))l.push('- Tham gia chữa cháy rừng: '+bcSo(sltCua('ccr'))+' ngày'+(sltCua('ccr_ng')?', '+bcSo(sltCua('ccr_ng'))+' lượt người':'')+'.');
   if(sltCua('dtpc'))l.push('- Diễn tập PCCCR: '+bcSo(sltCua('dtpc'))+' đợt'+(sltCua('dtpc_ng')?', '+bcSo(sltCua('dtpc_ng'))+' người tham gia':'')+'.');
   if(!l.length)l.push('- Thường xuyên theo dõi cấp dự báo cháy rừng, đôn đốc chủ rừng, UBND xã thực hiện phương án PCCCR. Trong tháng trên địa bàn không xảy ra cháy rừng.');
@@ -536,12 +542,12 @@ function bctTao(r){
   else l.push('Trong tháng chưa ghi nhật ký tuần tra rừng.');
   T_('tt','2.1. Công tác tuần tra rừng:',l.join('\n'));
   l=[];
-  vp.forEach(function(e){l.push('- Ngày '+bctNg(e.ngay)+': '+(e.f.vp_hv||e.nd||e.hd)+(e.dd?' tại '+e.dd:'')+(n(e.f.vp_vu)?': '+bcSo2(n(e.f.vp_vu))+' vụ':'')+(n(e.f.vp_m3)?', '+bcSo(n(e.f.vp_m3),3)+' m3 gỗ':'')+(n(e.f.vp_m2)?', '+bcSo(n(e.f.vp_m2),0)+' m2':'')+(n(e.f.vp_tien)?', phạt '+bcTien(n(e.f.vp_tien)):'')+'.')});
+  vp.forEach(function(e){l.push('- Ngày '+bctNg(e.ngay)+': '+(e.f.vp_hv||e.nd||e.hd)+(e.dd?' tại '+e.dd:'')+(n(e.f.vp_vu)?': '+bcSo2(n(e.f.vp_vu))+' vụ':'')+(n(e.f.vp_m3)?', '+bcSo(n(e.f.vp_m3),3)+' m3 gỗ':'')+(n(e.f.vp_m2)?', '+bcSo(n(e.f.vp_m2),0)+' m2':'')+(n(e.f.vp_tien)?', phạt '+bcTien(n(e.f.vp_tien)):'')+ai(e)+'.')});
   if(!l.length)l.push('Trong tháng chưa phát hiện vụ vi phạm.');
   T_('vp','2.2. Phát hiện và tham mưu xử lý vi phạm:',l.join('\n'));
   // 3. DBR, phát triển rừng, chương trình, chuyển mục đích
   var db=lay(/diễn biến|biến động/i,['db_lo','db_dt']);l=[];
-  db.forEach(function(e){l.push('- Ngày '+bctNg(e.ngay)+': '+e.hd+(e.nd?': '+e.nd:'')+(n(e.f.db_lo)?'; '+n(e.f.db_lo)+' lô':'')+(n(e.f.db_dt)?', '+bcSo(n(e.f.db_dt),4)+' ha':'')+'.')});
+  db.forEach(function(e){l.push('- Ngày '+bctNg(e.ngay)+': '+e.hd+(e.nd?': '+e.nd:'')+(n(e.f.db_lo)?'; '+n(e.f.db_lo)+' lô':'')+(n(e.f.db_dt)?', '+bcSo(n(e.f.db_dt),4)+' ha':'')+ai(e)+'.')});
   r.bdr.forEach(function(d){l.push('- Kiểm tra điểm biến động '+d.so+([d.tk?'TK '+d.tk:'',d.kh?'khoảnh '+d.kh:'',d.lo?'lô '+d.lo:''].filter(Boolean).length?' ('+[d.tk?'TK '+d.tk:'',d.kh?'khoảnh '+d.kh:'',d.lo?'lô '+d.lo:''].filter(Boolean).join(', ')+')':'')+' ngày '+bctNg(d.ngay)+': '+d.hienTrang+(d.nguyenNhan?' – '+d.nguyenNhan:'')+(n(d.dtMat)?', '+bcSo(n(d.dtMat),4)+' ha':'')+'.')});
   if(sltCua('dbr_lo')||sltCua('dbr'))l.push('Tổng hợp tháng: cập nhật '+bcSo(sltCua('dbr_lo'))+' lô, diện tích '+bcSo(sltCua('dbr'),4)+' ha.');
   if(!l.length)l.push('Trong tháng không phát hiện diễn biến rừng.');
@@ -552,21 +558,21 @@ function bctTao(r){
   if(sltCua('kt_rt')||sltCua('kt_cay'))l.push('- Khai thác gỗ rừng trồng: '+bcSo(sltCua('kt_rt')+sltCua('kt_cay'),2)+' m3.');
   if(sltCua('kt_ls'))l.push('- Khai thác lâm sản ngoài gỗ: '+bcSo(sltCua('kt_ls'),2)+'.');
   if(sltCua('cg_sl'))l.push('- Sản xuất cây giống: '+bcSo(sltCua('cg_sl'),0)+' cây.');
-  lay(/khoanh nuôi|trồng rừng|khai thác/i,['kn_dt']).forEach(function(e){l.push('- Ngày '+bctNg(e.ngay)+': '+e.hd+(e.nd?': '+e.nd:'')+(n(e.f.kn_dt)?'; '+bcSo(n(e.f.kn_dt),2)+' ha':'')+'.')});
+  lay(/khoanh nuôi|trồng rừng|khai thác/i,['kn_dt']).forEach(function(e){l.push('- Ngày '+bctNg(e.ngay)+': '+e.hd+(e.nd?': '+e.nd:'')+(n(e.f.kn_dt)?'; '+bcSo(n(e.f.kn_dt),2)+' ha':'')+ai(e)+'.')});
   if(!l.length)l.push('Không phát sinh.');
   T_('pt','3.2. Sử dụng, phát triển rừng:',l.join('\n'));
   l=[];
   r.slt.forEach(function(x){['hg_ct','cd_ct'].forEach(function(k){var v=String(x.f[k]||'').trim();if(v)v.split('\n').forEach(function(d){if(d.trim())l.push('- '+(x.dt||'UBND xã '+x.xa)+' – chi trả '+(k==='hg_ct'?'hộ gia đình':'cộng đồng')+': '+d.trim()+'.')})})});
-  lay(/chi trả|dvmtr|erpa|1719|hỗ trợ/i).forEach(function(e){l.push('- Ngày '+bctNg(e.ngay)+': '+e.hd+(e.nd?': '+e.nd:'')+'.')});
+  lay(/chi trả|dvmtr|erpa|1719|hỗ trợ/i).forEach(function(e){l.push('- Ngày '+bctNg(e.ngay)+': '+e.hd+(e.nd?': '+e.nd:'')+ai(e)+'.')});
   if(!l.length)l.push('Không phát sinh.');
   T_('ct','3.3. Kết quả thực hiện các chương trình bảo vệ rừng (DVMTR, 1719, Chương trình PTLNBV, ERPA):',l.join('\n'));
   l=[];
-  lay(/chuyển mục đích/i,['cm_dt']).forEach(function(e){l.push('- Ngày '+bctNg(e.ngay)+': '+(e.nd||e.hd)+(n(e.f.cm_dt)?'; '+bcSo(n(e.f.cm_dt),4)+' ha':'')+'.')});
+  lay(/chuyển mục đích/i,['cm_dt']).forEach(function(e){l.push('- Ngày '+bctNg(e.ngay)+': '+(e.nd||e.hd)+(n(e.f.cm_dt)?'; '+bcSo(n(e.f.cm_dt),4)+' ha':'')+ai(e)+'.')});
   if(!l.length)l.push('Không phát sinh.');
   T_('cm','3.4. Chuyển mục đích sử dụng rừng:',l.join('\n'));
   // 4. nhiệm vụ khác
   l=[];
-  nk.filter(function(e){return !dung[e.i]}).forEach(function(e){l.push('- Ngày '+bctNg(e.ngay)+': '+e.hd+(e.nd?': '+e.nd:'')+(e.f.vb_so?' (văn bản số '+e.f.vb_so+')':'')+'.')});
+  nk.filter(function(e){return !dung[e.i]}).forEach(function(e){l.push('- Ngày '+bctNg(e.ngay)+': '+e.hd+(e.nd?': '+e.nd:'')+(e.f.vb_so?' (văn bản số '+e.f.vb_so+')':'')+ai(e)+'.')});
   r.nvXong.forEach(function(x){l.push('- Hoàn thành nhiệm vụ: '+x.ten+' (ngày '+bctNg(x.ngayxong)+').')});
   if(!l.length)l.push('Không có.');
   T_('khac','4. Kết quả thực hiện các nhiệm vụ khác (Bao gồm các nhiệm vụ đột xuất, nhiệm vụ không thường xuyên, kiểm tra các điểm biến động, nhiệm vụ được giao theo kế hoạch tháng tại mục 5 của Kiểm lâm địa bàn...).',l.join('\n'));
@@ -601,10 +607,10 @@ function bctSua(){
   var r=BCT.r,bc=BCT.bc,oTa={},msg=el('div',{});
   function cao(t){t.style.height='auto';t.style.height=(t.scrollHeight+4)+'px'}
   function ta(v,fn){var t=el('textarea',{rows:2,class:'bcnd'});t.value=v||'';t.oninput=function(){cao(t);fn(t.value);nho()};setTimeout(function(){cao(t)},0);return t}
-  function nho(){try{localStorage.setItem(bctKhoa(r.ten,r.thang),JSON.stringify(bc))}catch(e){}}
+  function nho(){try{localStorage.setItem(bctKhoa(bctKhoaR(r),r.thang),JSON.stringify(bc))}catch(e){}}
   var oNgay=el('input',{type:'date'});oNgay.value=bc.ngay;oNgay.onchange=function(){bc.ngay=oNgay.value;nho()};
   var oXa=el('input',{type:'text'});oXa.value=bc.xa;oXa.oninput=function(){bc.xa=oXa.value;nho()};
-  var the=[el('div',{class:'card'},[el('p',{class:'hello',text:'Báo cáo tháng '+bctThang(r.thang)+' – '+r.ten}),
+  var the=[el('div',{class:'card'},[el('p',{class:'hello',text:'Báo cáo tháng '+bctThang(r.thang)+' – '+bctTenHien(r)}),
     el('div',{class:'mut',text:BCT.coNhap?'Đang mở bản sửa dở trên máy. Bấm "↻ Tạo lại từ nhật ký" để lấy số liệu mới.':'Tự tổng hợp từ nhật ký có tên bạn (kể cả đi cùng), số liệu tháng của xã, nhiệm vụ. Sửa trực tiếp rồi bấm "Tạo file Word".'}),
     el('div',{class:'lsr'},[el('label',{style:'flex:1.4'},[el('span',{class:'lsl',text:'Xã (KLĐB xã …)'}),oXa]),el('label',{style:'flex:1'},[el('span',{class:'lsl',text:'Ngày báo cáo'}),oNgay])]),
     el('label',{},[el('span',{text:'Mở đầu'}),ta(bc.mo,function(v){bc.mo=v})])])];
@@ -636,7 +642,7 @@ function bctSua(){
   var nW=el('button',{class:'p',style:'width:100%',text:'📄 Tạo file Word',onclick:function(){bctWord()}});
   var nL=el('button',{class:'s',style:'width:100%;margin-top:8px',text:'↻ Tạo lại từ nhật ký (bỏ các chỗ đã sửa)',onclick:function(){
     if(!confirm('Tạo lại báo cáo từ nhật ký, số liệu mới nhất? Các chỗ đã sửa sẽ mất.'))return;
-    try{localStorage.removeItem(bctKhoa(r.ten,r.thang))}catch(e){}nkBaoCaoThang(r.thang,r.ten)}});
+    try{localStorage.removeItem(bctKhoa(bctKhoaR(r),r.thang))}catch(e){}nkBaoCaoThang(r.thang,r.ten,r.theoXa||'')}});
   the.push(el('div',{class:'card'},[nW,nL,msg,el('div',{class:'hint',text:'Bản đang sửa tự giữ trên máy này. File Word theo mẫu báo cáo tháng của Kiểm lâm địa bàn (thể thức Nghị định 30/2020/NĐ-CP).'})]));
   show(the,function(){nkHome('ds')});
 }
@@ -670,20 +676,20 @@ function bctDuLieu(r,bc){
 }
 /* 30/12/2026: BÁO CÁO THÁNG TOÀN HẠT – quản trị / giao việc: tạo báo cáo tháng của từng kiểm lâm địa bàn (bản đã sửa trên máy nếu có,
    không thì bản tự tổng hợp), gói thành một file .zip (mỗi người một file Word). ds = họ tên; nut/msg: nút bấm và chỗ báo tiến độ. */
-window.bctToanHat=function(thang,ds,nut,msg){
+window.bctToanHat=function(thang,ds,nut,msg,theoXa){   /* theoXa: ds là danh sách xã – mỗi địa bàn một file (30/12/2026) */
   if(!ds.length){alert('Không có kiểm lâm địa bàn nào (cột Địa bàn trong danh sách cán bộ).');return}
   var files=[],loi=[],i=0,dung={};
   nut.disabled=true;
   var bao=function(t){msg.innerHTML='';msg.appendChild(el('div',{class:'mut',text:t}))};
   var buoc=function(){
     if(i>=ds.length)return Promise.resolve();
-    var ten=ds[i++];bao('Đang làm báo cáo tháng '+bctThang(thang)+' – '+i+'/'+ds.length+': '+ten+'…');
-    return call('NK_BCT',{thang:thang,nguoi:ten}).then(function(r){
+    var ten=ds[i++];bao('Đang làm báo cáo tháng '+bctThang(thang)+' – '+i+'/'+ds.length+': '+(theoXa?'xã ':'')+ten+'…');
+    return call('NK_BCT',theoXa?{thang:thang,xa:ten}:{thang:thang,nguoi:ten}).then(function(r){
       if(!r||!r.ok){loi.push(ten+': '+((r&&r.message)||'lỗi'));return}
-      var luu=null;try{luu=JSON.parse(localStorage.getItem(bctKhoa(r.ten,r.thang))||'null')}catch(e){}
+      var luu=null;try{luu=JSON.parse(localStorage.getItem(bctKhoa(bctKhoaR(r),r.thang))||'null')}catch(e){}
       var bc=luu&&luu.muc?luu:bctTao(r);
       return DOCX.tao('bc_thang_kldb.docx',bctDuLieu(r,bc)).then(function(b){return b.arrayBuffer()}).then(function(ab){
-        var f=bctTenFile(r,bc).replace(/\.docx$/,'')+' - '+r.ten,k=f,n=2;while(dung[k])k=f+' ('+(n++)+')';dung[k]=1;
+        var f=bctTenFile(r,bc).replace(/\.docx$/,'')+(r.theoXa?'':' - '+r.ten),k=f,n=2;while(dung[k])k=f+' ('+(n++)+')';dung[k]=1;
         files.push({n:k+'.docx',d:new Uint8Array(ab)});
       });
     }).catch(function(e){loi.push(ten+': '+errMsg(e))}).then(buoc);
@@ -691,8 +697,8 @@ window.bctToanHat=function(thang,ds,nut,msg){
   buoc().then(function(){
     nut.disabled=false;msg.innerHTML='';
     if(!files.length){msg.appendChild(el('div',{class:'err',text:'Không tạo được báo cáo nào. '+loi.join('; ')}));return}
-    msg.appendChild(el('div',{class:'ok',text:'Báo cáo tháng '+bctThang(thang)+': '+files.length+' kiểm lâm địa bàn'+(loi.length?' (lỗi: '+loi.join('; ')+')':'')+'.'}));
+    msg.appendChild(el('div',{class:'ok',text:'Báo cáo tháng '+bctThang(thang)+': '+files.length+(theoXa?' địa bàn':' kiểm lâm địa bàn')+(loi.length?' (lỗi: '+loi.join('; ')+')':'')+'.'}));
     var p=thang.split('-');
-    chiaSeFile(XL.zip(files,'application/zip'),'BaoCaoThang_KLDB_ToanHat_T'+p[1]+'_'+p[0]+'.zip','📄');
+    chiaSeFile(XL.zip(files,'application/zip'),'BaoCaoThang_KLDB_'+(theoXa?'TheoDiaBan':'ToanHat')+'_T'+p[1]+'_'+p[0]+'.zip','📄');
   });
 };

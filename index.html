@@ -478,7 +478,7 @@ window.addEventListener('resize',sauCheDoMayTinh);window.addEventListener('orien
 document.addEventListener('DOMContentLoaded',sauCheDoMayTinh);setTimeout(sauCheDoMayTinh,0);
 
 /* ===== CỠ CHỮ (mỗi máy chọn riêng) ===== */
-var BAN_APP='2.7';
+var BAN_APP='2.8';
 /* 30/12/2026: lên phiên bản ứng dụng mới → bỏ cấu hình đã lưu (bản lưu loại 'c': NK_CAUHINH…) để lần mở đầu có ngay ô nhập mới */
 (function(){try{if(localStorage.getItem('qlct_ban_cfg')!==BAN_APP){var a=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('qlct_c:')===0&&/^qlct_c:[^:]*:c:/.test(k))a.push(k)}
   a.forEach(function(k){localStorage.removeItem(k)});localStorage.setItem('qlct_ban_cfg',BAN_APP)}}catch(e){}})();
@@ -1889,11 +1889,27 @@ function bcthMoCn(loai){
     function(){show([msgCard('Không tải được chức năng báo cáo (cần có mạng ở lần mở đầu tiên).',true,[retry(function(){bcthMoCn(loai)})])],boot)});
 }
 
-function bctMo(thang,ten){
-  if(window.nkBaoCaoThang)return nkBaoCaoThang(thang,ten);
+function bctMo(thang,ten,xa){
+  if(window.nkBaoCaoThang)return nkBaoCaoThang(thang,ten,xa);
   show([msgCard('Đang mở…')],boot);
-  napMaCn('baocaoth.js',function(){if(window.nkBaoCaoThang)nkBaoCaoThang(thang,ten);else show([msgCard('Không mở được báo cáo tháng.',true,[retry(function(){bctMo(thang,ten)})])],boot)},
-    function(){show([msgCard('Không tải được chức năng báo cáo (cần có mạng ở lần mở đầu tiên).',true,[retry(function(){bctMo(thang,ten)})])],boot)});
+  napMaCn('baocaoth.js',function(){if(window.nkBaoCaoThang)nkBaoCaoThang(thang,ten,xa);else show([msgCard('Không mở được báo cáo tháng.',true,[retry(function(){bctMo(thang,ten,xa)})])],boot)},
+    function(){show([msgCard('Không tải được chức năng báo cáo (cần có mạng ở lần mở đầu tiên).',true,[retry(function(){bctMo(thang,ten,xa)})])],boot)});
+}
+/* 30/12/2026: địa bàn (xã) của một cán bộ và các thành viên cùng địa bàn – từ danh sách cán bộ của cấu hình nhật ký */
+function bctDsCb(){return (CFG&&(CFG.tatCaNguoi||CFG.nguoi))||[]}
+function bctXaCua(ten){var u=bctDsCb().filter(function(n){return n.ten===ten})[0];return u?String(u.dia||'').split(/\s*[,;]\s*/).map(function(x){return x.trim()}).filter(Boolean):[]}
+function bctTvXa(xa){return bctDsCb().filter(function(n){return bctXaCua(n.ten).indexOf(xa)>=0}).map(function(n){return n.ten})}
+/* chọn báo cáo cá nhân hay theo địa bàn; hộp chọn hiện trong o (chỗ báo dưới các nút) */
+function bctChon(thang,ten,o){
+  var ds=bctXaCua(ten);
+  if(!ds.length)return bctMo(thang,ten);
+  o.innerHTML='';
+  var nut=[el('button',{class:'p',text:'👤 Cá nhân: '+ten,onclick:function(){o.innerHTML='';bctMo(thang,ten)}})];
+  ds.forEach(function(x){var tv=bctTvXa(x);nut.push(el('button',{class:'s',text:'🏘️ Địa bàn xã '+x+(tv.length?' ('+tv.length+' người)':''),title:tv.join(', '),onclick:function(){o.innerHTML='';bctMo(thang,ten,x)}}))});
+  nut.push(el('button',{class:'s',text:'Hủy',onclick:function(){o.innerHTML=''}}));
+  o.appendChild(el('div',{class:'item bctchon'},[el('div',{class:'hd',text:'Báo cáo tháng '+thang.slice(5)+'/'+thang.slice(0,4)+': xuất cho ai?'}),
+    el('div',{class:'mut',text:'Theo địa bàn: gộp nhật ký, nhiệm vụ của tất cả cán bộ phụ trách xã đó (người ký là bạn nếu bạn thuộc địa bàn).'}),
+    el('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px'},nut)]));
 }
 
 /* ---------- duyệt người dùng ---------- */
@@ -2276,13 +2292,21 @@ function nkList(body){
     /* 30/12/2026: đang xem tất cả cán bộ, không lọc người → báo cáo tháng toàn hạt (mỗi kiểm lâm địa bàn một file Word, gói .zip) */
     if(tc&&!ng){
       var ds=((CFG.tatCaNguoi||CFG.nguoi)||[]).filter(function(n){return String(n.dia||'').trim()}).map(function(n){return n.ten});
-      if(!confirm('Tạo báo cáo tháng '+thang.value.slice(5)+'/'+thang.value.slice(0,4)+' cho '+ds.length+' kiểm lâm địa bàn (mỗi người một file Word, gói chung một file .zip)?\nMuốn làm/sửa báo cáo của một người: chọn người đó ở "Lọc theo người".'))return;
-      var chay=function(){window.bctToanHat(thang.value,ds,bct,b3msg)};
-      if(window.bctToanHat)chay();
-      else napMaCn('baocaoth.js',function(){if(window.bctToanHat)chay();else alert('Không mở được báo cáo tháng.')},function(){alert('Không tải được chức năng báo cáo (cần có mạng).')});
+      var dsXa=[];ds.forEach(function(t){bctXaCua(t).forEach(function(x){if(dsXa.indexOf(x)<0)dsXa.push(x)})});
+      var chay=function(a,xa){b3msg.innerHTML='';var f=function(){window.bctToanHat(thang.value,a,bct,b3msg,xa)};
+        if(window.bctToanHat)f();
+        else napMaCn('baocaoth.js',function(){if(window.bctToanHat)f();else alert('Không mở được báo cáo tháng.')},function(){alert('Không tải được chức năng báo cáo (cần có mạng).')})};
+      /* 30/12/2026: toàn hạt – chọn mỗi người một file hoặc mỗi địa bàn một file */
+      b3msg.innerHTML='';
+      b3msg.appendChild(el('div',{class:'item bctchon'},[el('div',{class:'hd',text:'Báo cáo tháng '+thang.value.slice(5)+'/'+thang.value.slice(0,4)+' toàn hạt (gói chung một file .zip)'}),
+        el('div',{class:'mut',text:'Muốn làm/sửa báo cáo của một người: chọn người đó ở "Lọc theo người".'}),
+        el('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px'},[
+          el('button',{class:'p',text:'👤 Mỗi kiểm lâm địa bàn một file ('+ds.length+')',onclick:function(){chay(ds,false)}}),
+          el('button',{class:'s',text:'🏘️ Mỗi địa bàn một file ('+dsXa.length+' xã)',onclick:function(){chay(dsXa,true)}}),
+          el('button',{class:'s',text:'Hủy',onclick:function(){b3msg.innerHTML=''}})])]));
       return;
     }
-    bctMo(thang.value,tc?ng:CFG.ten);
+    bctChon(thang.value,tc?ng:CFG.ten,b3msg);
   }});
   ctr.push(el('p',{},[go,' ',xm,' ',bct,' ',b3,' ',xb]),b3msg);
   body.appendChild(el('div',{class:'card'},ctr));body.appendChild(list);
@@ -3662,6 +3686,72 @@ function bcLoad(){
     bcRender(r);
   }).catch(function(e){show([msgCard('Lỗi: '+errMsg(e),true,[retry(bcLoad)])],boot)});
 }
+/* ===== SỔ VĂN BẢN ĐI (30/12/2026) =====
+   Các văn bản ghi ở nhật ký "Tham mưu văn bản" (có số văn bản). Lọc theo kỳ tùy chọn, cơ quan ban hành, bộ phận/lĩnh vực, xã (ô Địa điểm), người tham mưu.
+   Máy chủ: NK_DS {soVb:1, tu, den, cq, bp, xa, nguoi}. Xuất Excel theo mẫu sổ đăng ký văn bản đi. */
+var SVB={};
+function svbNg(s){var p=String(s||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:String(s||'')}
+function svbThe(){
+  var d=new Date(),y=d.getFullYear(),hn=homNayStr();
+  if(!SVB.tu){SVB.tu=y+'-01-01';SVB.den=hn}
+  var oTu=el('input',{type:'date',style:'min-width:0;width:100%;box-sizing:border-box'}),oDen=el('input',{type:'date',style:'min-width:0;width:100%;box-sizing:border-box'});oTu.value=SVB.tu;oDen.value=SVB.den;
+  var mkSel=function(ds,v){var s=el('select',{});ds.forEach(function(x){s.appendChild(el('option',{value:x[0],text:x[1]}))});s.value=v||'';return s};
+  var oCq=mkSel([['','Tất cả'],['Hạt Kiểm lâm','Hạt Kiểm lâm'],['UBND xã','UBND xã']],SVB.cq);
+  var oBp=mkSel([['','Tất cả']],''),oXa=mkSel([['','Tất cả các xã']],''),oNg=mkSel([['','Tất cả mọi người']],'');
+  var napDs=function(r){
+    if(!r||!r.ok)return;
+    var lai=function(s,ds,v){ds.forEach(function(x){s.appendChild(el('option',{value:x,text:x}))});s.value=v||''};
+    oBp.innerHTML='';oBp.appendChild(el('option',{value:'',text:'Tất cả'}));lai(oBp,(r.bpDs||[]).concat(['(chưa ghi)']),SVB.bp);
+    oXa.innerHTML='';oXa.appendChild(el('option',{value:'',text:'Tất cả các xã'}));lai(oXa,r.xa||[],SVB.xa);
+    oNg.innerHTML='';oNg.appendChild(el('option',{value:'',text:'Tất cả mọi người'}));lai(oNg,r.nguoiDs||[],SVB.nguoi);
+  };
+  if(SVB.ds0)napDs(SVB.ds0);
+  var ky=function(a,b){SVB.tu=a;SVB.den=b;oTu.value=a;oDen.value=b};
+  var q=Math.floor(d.getMonth()/3),p2=function(n){return ('0'+n).slice(-2)},cuoi=function(yy,m){return yy+'-'+p2(m)+'-'+p2(new Date(yy,m,0).getDate())};
+  var nhanh=el('div',{class:'mut',style:'margin-top:6px'},[el('span',{text:'Chọn nhanh: '}),
+    el('span',{class:'link',text:'Tháng này',onclick:function(){ky(y+'-'+p2(d.getMonth()+1)+'-01',cuoi(y,d.getMonth()+1))}}),' · ',
+    el('span',{class:'link',text:'Quý này',onclick:function(){ky(y+'-'+p2(q*3+1)+'-01',cuoi(y,q*3+3))}}),' · ',
+    el('span',{class:'link',text:'6 tháng đầu năm',onclick:function(){ky(y+'-01-01',y+'-06-30')}}),' · ',
+    el('span',{class:'link',text:'Năm nay',onclick:function(){ky(y+'-01-01',y+'-12-31')}}),' · ',
+    el('span',{class:'link',text:'Năm trước',onclick:function(){ky((y-1)+'-01-01',(y-1)+'-12-31')}})]);
+  var kq=el('div',{}),msg=el('div',{});
+  var loc=function(){return {soVb:1,tu:oTu.value,den:oDen.value,cq:oCq.value,bp:oBp.value,xa:oXa.value,nguoi:oNg.value}};
+  var lay=function(sau){
+    var p=loc();
+    if(!p.tu||!p.den||p.tu>p.den){alert('Chọn Từ ngày – Đến ngày (Từ ngày không sau Đến ngày).');return}
+    SVB.tu=p.tu;SVB.den=p.den;SVB.cq=p.cq;SVB.bp=p.bp;SVB.xa=p.xa;SVB.nguoi=p.nguoi;
+    msg.innerHTML='';msg.appendChild(el('div',{class:'mut',text:'Đang lấy sổ văn bản…'}));
+    call('NK_DS',p).then(function(r){
+      msg.innerHTML='';
+      if(!r||!r.ok){msg.appendChild(el('div',{class:'bad',text:(r&&r.message)||'Lỗi'}));return}
+      SVB.ds0=r;napDs(r);sau(r,p);
+    }).catch(function(e){msg.innerHTML='';msg.appendChild(el('div',{class:'bad',text:errMsg(e)}))});
+  };
+  var xem=function(r){
+    kq.innerHTML='';
+    kq.appendChild(el('div',{class:'mut',text:r.tong+' văn bản từ '+svbNg(r.tu)+' đến '+svbNg(r.den)+(r.tong>20?' – hiện 20 văn bản mới nhất, xuất Excel để có đủ.':'')}));
+    r.ds.slice(-20).reverse().forEach(function(v){kq.appendChild(el('div',{class:'item'},[el('div',{class:'hd',text:v.so+' · '+svbNg(v.ngay)}),
+      el('div',{text:v.ty||''}),el('div',{class:'mut',text:[v.cq,v.bp,v.nguoi].filter(Boolean).join(' · ')})]))});
+  };
+  var mo=el('details',{class:'svb'},[el('summary',{style:'cursor:pointer'},[el('b',{text:'📒 Sổ văn bản đi'}),el('span',{class:'mut',text:' – theo bộ phận/lĩnh vực, địa bàn, kỳ tùy chọn'})]),
+    el('div',{class:'lsr',style:'margin-top:8px'},[el('label',{style:'flex:1;min-width:0'},[el('span',{class:'lsl',text:'Từ ngày'}),oTu]),el('label',{style:'flex:1;min-width:0'},[el('span',{class:'lsl',text:'Đến ngày'}),oDen])]),nhanh,
+    el('div',{class:'lsr'},[el('label',{style:'flex:1'},[el('span',{class:'lsl',text:'Cơ quan ban hành'}),oCq]),el('label',{style:'flex:1'},[el('span',{class:'lsl',text:'Bộ phận/lĩnh vực'}),oBp])]),
+    el('div',{class:'lsr'},[el('label',{style:'flex:1'},[el('span',{class:'lsl',text:'Địa bàn (xã)'}),oXa]),el('label',{style:'flex:1'},[el('span',{class:'lsl',text:'Người tham mưu'}),oNg])]),
+    el('p',{},[el('button',{class:'s',text:'Xem',onclick:function(){lay(xem)}}),' ',el('button',{class:'p',text:'📥 Xuất sổ văn bản (Excel)',onclick:function(){lay(function(r,p){xem(r);svbExcel(r,p)})}})]),
+    msg,kq]);
+  mo.addEventListener('toggle',function(){if(mo.open&&!SVB.ds0)call('NK_DS',{soVb:1,tu:hn,den:hn}).then(function(r){if(r&&r.ok){SVB.ds0=r;napDs(r)}}).catch(function(){})});
+  return el('div',{class:'card noprint'},[mo]);
+}
+function svbExcel(r,p){
+  if(!r.ds.length){alert('Không có văn bản nào trong kỳ và điều kiện đã chọn.');return}
+  var dv=(window.CAU_HINH&&CAU_HINH.TEN_DON_VI)||'';
+  var loc=[p.cq?'Cơ quan ban hành: '+p.cq:'',p.bp?'Bộ phận/lĩnh vực: '+p.bp:'',p.xa?'Địa bàn: xã '+p.xa:'',p.nguoi?'Người tham mưu: '+p.nguoi:''].filter(Boolean).join('; ');
+  var H=['STT','Số, ký hiệu văn bản','Ngày, tháng văn bản','Trích yếu nội dung','Cơ quan ban hành','Bộ phận/lĩnh vực','Người tham mưu','Ghi chú'];
+  var rows=[[{v:String(dv).toLocaleUpperCase('vi'),s:11}],[{v:'SỔ ĐĂNG KÝ VĂN BẢN ĐI',s:1}],[{v:'Từ ngày '+svbNg(r.tu)+' đến ngày '+svbNg(r.den)+(loc?' – '+loc:''),s:10}],[],H.map(function(h){return {v:h,s:2}})];
+  r.ds.forEach(function(v,i){rows.push([{v:i+1,s:7},{v:v.so,s:3},{v:svbNg(v.ngay),s:7},{v:v.ty||'',s:3},{v:v.cq||'',s:3},{v:v.bp||'',s:3},{v:v.nguoi||'',s:3},{v:v.gc||'',s:5}])});
+  var ten='So_van_ban_di_'+r.tu.replace(/-/g,'')+'_'+r.den.replace(/-/g,'')+(p.bp?'_'+p.bp.replace(/[^\wÀ-ỹ]+/g,''):'')+(p.xa?'_'+p.xa.replace(/[^\wÀ-ỹ]+/g,''):'')+'.xlsx';
+  luuExcel(ten,[{ten:'Sổ văn bản đi',rows:rows,merges:['A1:H1','A2:H2','A3:H3'],cols:[6,18,12,50,20,16,24,24],freeze:{r:5},ngang:true}]);
+}
 /* chú giải: chấm màu + tên, chữ màu thường */
 function legendEl(series){
   if(series.length<2)return null;
@@ -3900,8 +3990,9 @@ function bcRender(r){
     el('button',{class:BC.pham==='toi'?'on':'',text:'Của tôi',onclick:function(){BC.pham='toi';bcLoad()}})]));
   ctr.push(el('p',{},[go,' ',el('button',{class:'s',text:'In / lưu PDF',onclick:function(){window.print()}}),' ',nutExcel('BC',function(){xuatBaoCao(r)})]));
   var ky=r.ky.tu===r.ky.den?('Tháng '+r.ky.tu+'/'+r.ky.nam):('Tháng '+r.ky.tu+' – '+r.ky.den+'/'+r.ky.nam);
-  var nodes=[el('div',{class:'card noprint'},ctr),
-    el('div',{class:'card'},[el('p',{class:'hello',text:'Báo cáo '+(r.pham==='hat'?'toàn hạt':'của '+r.ten)}),el('div',{class:'mut',text:'Kỳ báo cáo: '+ky})])];
+  var nodes=[el('div',{class:'card noprint'},ctr)];
+  if((ME&&ME.rieng||{}).SVB)nodes.push(svbThe());   /* 30/12/2026: sổ văn bản đi – chức năng riêng SVB */
+  nodes.push(el('div',{class:'card'},[el('p',{class:'hello',text:'Báo cáo '+(r.pham==='hat'?'toàn hạt':'của '+r.ten)}),el('div',{class:'mut',text:'Kỳ báo cáo: '+ky})]));
   var k=r.k,nv=r.nv;
   var kp=[
     ['Tuần tra (đợt)',fmtN(k.tt_dot),fmtN(k.tt_ng)+' lượt người'],
@@ -4948,7 +5039,7 @@ function qtRender(r){
         return el('label',{style:'display:flex;gap:10px;align-items:center;margin:4px 0'},[x,el('span',{text:u.ten+(qtv?' (quản trị – luôn thấy)':'')})]);
       }));
       chonCa(ds);
-      var mo=el('details',{style:'margin-top:10px'},[el('summary',{style:'cursor:pointer'},[el('b',{text:({BB:'📋 ',VB:'⚖️ ',DN:'🛰️ ',NQ:'🏛️ ',CM:'🎓 '}[c.ma]||'🧪 ')+(c.ma==='BB'?'Tạo hồ sơ (biên bản, hồ sơ xử lý vi phạm…)':c.ten)}),dem]),ds]);
+      var mo=el('details',{style:'margin-top:10px'},[el('summary',{style:'cursor:pointer'},[el('b',{text:({BB:'📋 ',VB:'⚖️ ',DN:'🛰️ ',NQ:'🏛️ ',CM:'🎓 ',SVB:'📒 '}[c.ma]||'🧪 ')+(c.ma==='BB'?'Tạo hồ sơ (biên bản, hồ sơ xử lý vi phạm…)':c.ten)}),dem]),ds]);
       return mo;
     }));
     var rgBtn=el('button',{class:'p',text:'Lưu',onclick:function(){
