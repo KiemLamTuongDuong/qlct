@@ -861,7 +861,7 @@ var TC_DS=[
   {ma:'BB',ic:'📋',t:'Tạo hồ sơ',s:'Biên bản, hồ sơ xử lý vi phạm, bảng kê lâm sản, phương án khai thác, tiếp nhận ĐVHD',rieng:1,fn:function(){bbHome()},coThay:function(c,RG){return !!RG.BB}},
   {ma:'VB',ic:'⚖️',t:'Văn bản pháp luật',s:'Luật, nghị định, thông tư – tra cứu nhanh',rieng:1,fn:function(){vbHome()},coThay:function(c,RG){return !!RG.VB}},
   /* 16/12/2026: gộp "Báo cáo NQ chi bộ" và "Báo cáo quý, năm" thành một ô (cùng là tổng hợp chung của cơ quan) */
-  {ma:'NQ',ic:'🏛️',t:'Báo cáo tổng hợp',s:'Báo cáo NQ chi bộ hằng tháng; báo cáo chuyên môn quý, năm',rieng:1,fn:function(){bcthMoCn()},coThay:function(c,RG){return !!(RG.NQ||RG.BCQ)}},
+  {ma:'NQ',ic:'🏛️',t:'Báo cáo tổng hợp',s:'Báo cáo NQ chi bộ; chuyên môn quý, năm; sổ văn bản đi',rieng:1,fn:function(){bcthMenu()},coThay:function(c,RG){return !!(RG.NQ||RG.BCQ||RG.SVB)}},
   /* "Duyệt người dùng" và "Dọn dữ liệu" nằm trong ⚙️ Quản lý (số yêu cầu chờ duyệt hiện trên ô Quản lý) */
   {ma:'QT',ic:'⚙️',t:'Quản lý',s:'Quyền, duyệt người dùng, dọn dữ liệu',tuDong:'Khi có yêu cầu chờ duyệt: hiện số yêu cầu (tự động)',fn:function(){qtView()},coThay:function(c){return !!c.quanTri}}
 ];
@@ -1880,7 +1880,19 @@ function vbHome(){
     function(){show([msgCard('Không tải được chức năng văn bản (cần có mạng ở lần mở đầu tiên).',true,[retry(vbHome)])],boot)});
 }
 
-/* Báo cáo tổng hợp (11/12/2026): báo cáo thực hiện nghị quyết chi bộ hằng tháng (NQ), báo cáo chuyên môn quý, năm (BCQ) – mã ở baocaoth.js */
+/* Báo cáo tổng hợp (11/12/2026): báo cáo thực hiện nghị quyết chi bộ hằng tháng (NQ), báo cáo chuyên môn quý, năm (BCQ) – mã ở baocaoth.js
+   30/12/2026 (2.8): màn đầu là MENU đánh số như Tạo hồ sơ: 1. NQ chi bộ, 2. chuyên môn quý/năm, 3. Sổ văn bản đi (chỉ hiện mục người dùng được cấp quyền) */
+function bcthMenu(mo){
+  var rg=(window.ME&&ME.rieng)||{},so=0,the=[el('div',{class:'card'},[el('p',{class:'hello',text:'🏛️ Báo cáo tổng hợp'}),
+    el('div',{class:'mut',text:'Chọn loại báo cáo cần lập. Số liệu tự tổng hợp từ nhật ký công tác, số liệu tháng, văn bản và nhiệm vụ.'})])];
+  var muc=function(ma,ic,ten,mt,nut){so++;the.push(bbCay(String(so),ic,ten,[el('div',{class:'mut',style:'margin-top:6px',text:mt}),
+    el('button',{class:'p',style:'width:100%;margin-top:8px',text:nut,onclick:function(){bcthMoCn(ma)}})],mo===ma))};
+  if(rg.NQ)muc('NQ','🏛️','Báo cáo thực hiện Nghị quyết chi bộ (hằng tháng)','Báo cáo đánh giá kết quả thực hiện Nghị quyết Chi bộ của tháng – thể thức văn bản của Đảng (Hướng dẫn 05-HD/VPTW).','📝 Mở báo cáo NQ chi bộ');
+  if(rg.BCQ||rg.NQ)muc('BCQ','📑','Báo cáo chuyên môn quý, năm','Kết quả thực hiện nhiệm vụ Quý I, II, III hoặc tổng kết năm và phương hướng kỳ tới – thể thức văn bản hành chính (Nghị định 30/2020/NĐ-CP).','📝 Mở báo cáo chuyên môn');
+  if(rg.SVB){so++;the.push(svbThe(String(so),mo==='SVB'))}
+  if(so===0)the.push(msgCard('Bạn chưa được cấp quyền dùng mục nào của Báo cáo tổng hợp. Liên hệ quản trị.'));
+  show(the,boot);
+}
 function bcthMoCn(loai){
   if(!loai){try{loai=localStorage.getItem('qlct_bcth_loai')}catch(e){}if(loai!=='BCQ')loai='NQ';var rg=ME.rieng||{};if(!rg[loai])loai=rg.NQ?'NQ':'BCQ'}
   if(window.bcthHome)return bcthHome(loai);
@@ -3691,7 +3703,7 @@ function bcLoad(){
    Máy chủ: NK_DS {soVb:1, tu, den, cq, bp, xa, nguoi}. Xuất Excel theo mẫu sổ đăng ký văn bản đi. */
 var SVB={};
 function svbNg(s){var p=String(s||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:String(s||'')}
-function svbThe(){
+function svbThe(so,moSan){
   var d=new Date(),y=d.getFullYear(),hn=homNayStr();
   if(!SVB.tu){SVB.tu=y+'-01-01';SVB.den=hn}
   var oTu=el('input',{type:'date',style:'min-width:0;width:100%;box-sizing:border-box'}),oDen=el('input',{type:'date',style:'min-width:0;width:100%;box-sizing:border-box'});oTu.value=SVB.tu;oDen.value=SVB.den;
@@ -3733,14 +3745,17 @@ function svbThe(){
     r.ds.slice(-20).reverse().forEach(function(v){kq.appendChild(el('div',{class:'item'},[el('div',{class:'hd',text:v.so+' · '+svbNg(v.ngay)}),
       el('div',{text:v.ty||''}),el('div',{class:'mut',text:[v.cq,v.bp,v.nguoi].filter(Boolean).join(' · ')})]))});
   };
-  var mo=el('details',{class:'svb'},[el('summary',{style:'cursor:pointer'},[el('b',{text:'📒 Sổ văn bản đi'}),el('span',{class:'mut',text:' – theo bộ phận/lĩnh vực, địa bàn, kỳ tùy chọn'})]),
+  var mo=bbCay(so||'3','📒','Sổ văn bản đi',[el('div',{class:'mut',style:'margin-top:6px',text:'Các văn bản ghi ở nhật ký "Tham mưu văn bản" – lọc theo bộ phận/lĩnh vực, địa bàn, kỳ tùy chọn; xuất Excel.'}),
     el('div',{class:'lsr',style:'margin-top:8px'},[el('label',{style:'flex:1;min-width:0'},[el('span',{class:'lsl',text:'Từ ngày'}),oTu]),el('label',{style:'flex:1;min-width:0'},[el('span',{class:'lsl',text:'Đến ngày'}),oDen])]),nhanh,
     el('div',{class:'lsr'},[el('label',{style:'flex:1'},[el('span',{class:'lsl',text:'Cơ quan ban hành'}),oCq]),el('label',{style:'flex:1'},[el('span',{class:'lsl',text:'Bộ phận/lĩnh vực'}),oBp])]),
     el('div',{class:'lsr'},[el('label',{style:'flex:1'},[el('span',{class:'lsl',text:'Địa bàn (xã)'}),oXa]),el('label',{style:'flex:1'},[el('span',{class:'lsl',text:'Người tham mưu'}),oNg])]),
     el('p',{},[el('button',{class:'s',text:'Xem',onclick:function(){lay(xem)}}),' ',el('button',{class:'p',text:'📥 Xuất sổ văn bản (Excel)',onclick:function(){lay(function(r,p){xem(r);svbExcel(r,p)})}})]),
-    msg,kq]);
-  mo.addEventListener('toggle',function(){if(mo.open&&!SVB.ds0)call('NK_DS',{soVb:1,tu:hn,den:hn}).then(function(r){if(r&&r.ok){SVB.ds0=r;napDs(r)}}).catch(function(){})});
-  return el('div',{class:'card noprint'},[mo]);
+    msg,kq],false);
+  mo.classList.add('svb');
+  var nap=function(){if(mo.open&&!SVB.ds0)call('NK_DS',{soVb:1,tu:hn,den:hn}).then(function(r){if(r&&r.ok){SVB.ds0=r;napDs(r)}}).catch(function(){})};
+  mo.addEventListener('toggle',nap);
+  if(moSan){mo.open=true;setTimeout(nap,0)}
+  return mo;
 }
 function svbExcel(r,p){
   if(!r.ds.length){alert('Không có văn bản nào trong kỳ và điều kiện đã chọn.');return}
@@ -3991,7 +4006,6 @@ function bcRender(r){
   ctr.push(el('p',{},[go,' ',el('button',{class:'s',text:'In / lưu PDF',onclick:function(){window.print()}}),' ',nutExcel('BC',function(){xuatBaoCao(r)})]));
   var ky=r.ky.tu===r.ky.den?('Tháng '+r.ky.tu+'/'+r.ky.nam):('Tháng '+r.ky.tu+' – '+r.ky.den+'/'+r.ky.nam);
   var nodes=[el('div',{class:'card noprint'},ctr)];
-  if((ME&&ME.rieng||{}).SVB)nodes.push(svbThe());   /* 30/12/2026: sổ văn bản đi – chức năng riêng SVB */
   nodes.push(el('div',{class:'card'},[el('p',{class:'hello',text:'Báo cáo '+(r.pham==='hat'?'toàn hạt':'của '+r.ten)}),el('div',{class:'mut',text:'Kỳ báo cáo: '+ky})]));
   var k=r.k,nv=r.nv;
   var kp=[

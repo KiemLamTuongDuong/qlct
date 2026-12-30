@@ -65,14 +65,16 @@ function bcCh(loai){var r=BCTH.cfg[loai]||{};return Object.assign(bcChMacDinh(lo
 /* ===================== VÀO CHỨC NĂNG ===================== */
 function bcthHome(loai){
   try{localStorage.setItem('qlct_bcth_loai',loai)}catch(e){}   // 16/12/2026: một ô "Báo cáo tổng hợp" – nhớ loại đang xem
-  show([bcthTab(loai),msgCard('Đang tải…')],boot);
+  show([bcthTab(loai),msgCard('Đang tải…')],bcthVe(loai));
   call(loai+'_CAUHINH',{}).then(function(r){
-    if(!r||!r.ok){show([msgCard((r&&r.message)||'Lỗi',true,[retry(function(){bcthHome(loai)})])],boot);return}
+    if(!r||!r.ok){show([msgCard((r&&r.message)||'Lỗi',true,[retry(function(){bcthHome(loai)})])],bcthVe(loai));return}
     BCTH.cfg[loai]=r;bcthDs(loai);
-  }).catch(function(e){show([msgCard('Lỗi: '+errMsg(e),true,[retry(function(){bcthHome(loai)})])],boot)});
+  }).catch(function(e){show([msgCard('Lỗi: '+errMsg(e),true,[retry(function(){bcthHome(loai)})])],bcthVe(loai))});
 }
 /* 16/12/2026: hai loại báo cáo chung một ô trang chủ – thanh chọn loại (chỉ hiện loại người dùng được dùng) */
+function bcthVe(loai){return function(){if(window.bcthMenu)bcthMenu(loai);else boot()}}   /* 30/12/2026: quay lại menu Báo cáo tổng hợp */
 function bcthTab(loai){
+  return null;   /* 30/12/2026: bỏ thanh chọn loại – đã có menu 1, 2, 3 */
   var rg=(window.ME&&ME.rieng)||{},ds=[['NQ','🏛️ NQ chi bộ (tháng)'],['BCQ','📑 Chuyên môn quý, năm']].filter(function(x){return rg[x[0]]});
   if(ds.length<2)return null;
   return el('div',{class:'tabs'},ds.map(function(x){return el('button',{class:x[0]===loai?'on':'',text:x[1],onclick:function(){if(x[0]!==loai)bcthHome(x[0])}})}));
@@ -109,7 +111,7 @@ function bcthDs(loai){
         :'Báo cáo kết quả thực hiện nhiệm vụ Quý I, II, III hoặc tổng kết năm và phương hướng kỳ tới. Số liệu tự tổng hợp từ nhật ký công tác, số liệu tháng, văn bản, nhiệm vụ; trình bày theo thể thức văn bản hành chính (Nghị định 30/2020/NĐ-CP).'}),
       chon]),
     el('div',{class:'card'},[el('p',{class:'hello',text:'Báo cáo đã lưu'}),ds]),
-    el('div',{class:'card'},[el('button',{class:'s',style:'width:100%',text:'⚙️ Thông tin chung (tên cơ quan, người ký, nơi nhận)',onclick:function(){bcthChForm(loai)}})])],boot);
+    el('div',{class:'card'},[el('button',{class:'s',style:'width:100%',text:'⚙️ Thông tin chung (tên cơ quan, người ký, nơi nhận)',onclick:function(){bcthChForm(loai)}})])],bcthVe(loai));
 }
 
 /* ---------- thông tin chung ---------- */
