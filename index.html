@@ -1373,60 +1373,129 @@ function bbCay(so,ic,ten,con,mo){
   var d=el('details',{class:'card bbcay',style:'padding:12px 16px'},[el('summary',{style:'cursor:pointer;font-weight:bold;font-size:17px'},[so+'. '+ic+' '+ten])].concat(con));
   if(mo)d.open=true;return d;
 }
+/* 30/12/2026 (c): loại hồ sơ – mỗi hồ sơ là một "thư mục" gồm nhiều biên bản/giấy tờ (data.hoSo = {id, loai, ten});
+   mẫu thuộc hồ sơ: BB_HS_MAU (hiện chỉ TN → DV). Không đổi máy chủ: hồ sơ = các dòng BIEN_BAN cùng hoSo.id. */
+var BB_HS={
+  VP:{ic:'⚖️',ten:'Hồ sơ xử lý vi phạm',mau:[]},
+  BK:{ic:'🪵',ten:'Hồ sơ xác nhận bảng kê lâm sản',mau:[]},
+  PA:{ic:'🌲',ten:'Phương án khai thác',mau:[]},
+  DV:{ic:'🦎',ten:'Hồ sơ tiếp nhận ĐVHD',mau:['TN']}
+};
+var BB_HS_THU_TU=['VP','BK','PA','DV'];
+function bbHsCua(mau){var k=null;BB_HS_THU_TU.forEach(function(x){if(BB_HS[x].mau.indexOf(mau)>=0)k=x});return k}
 function bbList(body){
   body.appendChild(el('div',{class:'card'},[el('p',{class:'hello',text:'📋 Tạo hồ sơ'}),
-    el('div',{class:'mut',text:'Chọn loại hồ sơ cần lập. Biên bản đã lưu hoặc đã xuất file nằm ở mục "Biên bản / hồ sơ đã tạo".'})]));
+    el('div',{class:'mut',text:'Chọn loại hồ sơ cần lập. Biên bản, hồ sơ đã lưu hoặc đã xuất file nằm ở mục cuối "Biên bản / hồ sơ đã tạo".'})]));
   /* 1. Tạo biên bản */
-  var ds=el('div',{});
-  var dem=el('span',{class:'mut',text:''});
-  var daTao=el('details',{class:'bbdatao',style:'margin-top:12px;border-top:1px solid var(--line);padding-top:8px'},
-    [el('summary',{style:'cursor:pointer;font-weight:bold'},['🗂️ Biên bản / hồ sơ đã tạo ',dem]),ds]);
-  var daTai=false;
-  daTao.addEventListener('toggle',function(){if(daTao.open&&!daTai){daTai=true;bbVeDs(ds,dem)}});
   body.appendChild(bbCay('1','📝','Tạo biên bản',[
     el('div',{class:'gt',text:'Tạo biên bản'}),
     el('button',{class:'p',style:'width:100%;margin-bottom:8px',text:'＋ Biên bản kiểm tra / làm việc / ghi nhận',onclick:function(){bbForm('KT')}}),
     el('button',{class:'p',style:'width:100%',text:'＋ Biên bản họp dân / tuyên truyền',onclick:function(){bbForm('HD')}}),
-    el('div',{class:'hint',text:'File Word được tạo ngay trên máy. Khi lưu hoặc xuất file, biên bản được lưu vào "Biên bản / hồ sơ đã tạo" và mở phiếu nhật ký đã điền sẵn để bạn xem lại rồi ghi.'}),
-    daTao],true));
+    el('div',{class:'hint',text:'File Word được tạo ngay trên máy. Khi lưu hoặc xuất file, biên bản được lưu vào mục "Biên bản / hồ sơ đã tạo" và mở phiếu nhật ký đã điền sẵn để bạn xem lại rồi ghi.'})],true));
   /* 2–4: chưa có mẫu */
   BB_CHUA_MAU.forEach(function(m){
     body.appendChild(bbCay(m.so,m.ic,m.ten,[el('div',{class:'mut',style:'margin-top:6px',text:m.mo}),
       el('div',{class:'hint bbchuamau',text:'⏳ Đang chuẩn bị mẫu – chức năng sẽ có khi mẫu biên bản, hồ sơ được đưa vào.'})],false));
   });
-  /* 5. Hồ sơ tiếp nhận động vật hoang dã (30/12/2026): biên bản bàn giao, tiếp nhận chuyển từ mục 1 sang; các mẫu khác bổ sung sau.
-     Biên bản đã tạo vẫn nằm chung ở mục 1 → "Biên bản / hồ sơ đã tạo". */
+  /* 5. Hồ sơ tiếp nhận động vật hoang dã: biên bản bàn giao, tiếp nhận (mẫu TN); mẫu khác bổ sung sau */
   body.appendChild(bbCay('5','🦎','Lập hồ sơ tiếp nhận ĐVHD',[
-    el('div',{class:'mut',style:'margin-top:6px',text:'Hồ sơ tiếp nhận, bàn giao động vật hoang dã (cứu hộ, tự nguyện giao nộp…).'}),
+    el('div',{class:'mut',style:'margin-top:6px',text:'Hồ sơ tiếp nhận, bàn giao động vật hoang dã (cứu hộ, tự nguyện giao nộp…). Mỗi hồ sơ là một thư mục chứa các biên bản của vụ việc.'}),
     el('button',{class:'p',style:'width:100%;margin-top:8px',text:'＋ Biên bản bàn giao, tiếp nhận',onclick:function(){bbForm('TN')}}),
-    el('div',{class:'hint bbchuamau',text:'⏳ Các mẫu khác của hồ sơ sẽ bổ sung sau.'}),
-    el('div',{class:'hint',text:'Biên bản đã lưu xem ở mục 1 → "Biên bản / hồ sơ đã tạo".'})],false));
+    el('div',{class:'hint bbchuamau',text:'⏳ Các mẫu khác của hồ sơ sẽ bổ sung sau.'})],false));
+  /* cuối cùng: Biên bản / hồ sơ đã tạo – luôn đóng, bấm mới tải */
+  var ds=el('div',{}),dem=el('span',{class:'mut',text:''});
+  var daTao=el('details',{class:'card bbdatao',style:'padding:12px 16px'},
+    [el('summary',{style:'cursor:pointer;font-weight:bold;font-size:17px'},['🗂️ Biên bản / hồ sơ đã tạo ',dem]),ds]);
+  var daTai=false;
+  daTao.addEventListener('toggle',function(){if(daTao.open&&!daTai){daTai=true;bbVeDs(ds,dem)}});
+  body.appendChild(daTao);
 }
-/* danh sách biên bản đã tạo (chỉ tải khi mở mục) */
+/* tên nhóm loại biên bản (mục Biên bản): "Biên bản kiểm tra", "Biên bản tuần tra", "Biên bản họp tuyên truyền"… */
+function bbTenLoai(b){
+  var d=b.data||{},t;
+  if(b.mau==='HD')t=d.tieuDe||'họp tuyên truyền';
+  else if(b.mau==='KT')t=d.loai==='KHAC'?(d.tieuDeKhac||'khác'):(d.loai||'kiểm tra');
+  else t=(BB_MAU[b.mau]||{}).ten||'khác';
+  t=String(t).trim().toLocaleLowerCase('vi').replace(/^biên bản\s*/,'');
+  return 'Biên bản '+t;
+}
+/* thư mục (details) có đếm số, mở ra mới vẽ nội dung */
+function bbThuMuc(tieuDe,soLuong,ve,cls){
+  var than=el('div',{style:'padding-left:8px;border-left:2px solid var(--line);margin:4px 0 8px 2px'});
+  var d=el('details',{class:'bbtm'+(cls?' '+cls:''),style:'margin:6px 0'},[el('summary',{style:'cursor:pointer;padding:6px 0'},[el('b',{text:tieuDe}),el('span',{class:'mut',text:' ('+soLuong+')'})]),than]);
+  var xong=false;d.addEventListener('toggle',function(){if(d.open&&!xong){xong=true;ve(than)}});
+  return d;
+}
+/* danh sách đã tạo: Biên bản (chia theo loại) + từng loại hồ sơ (mỗi hồ sơ một thư mục) */
 function bbVeDs(list,dem){
   list.innerHTML='';list.appendChild(el('p',{class:'mut',text:'Đang tải…'}));
   callView('BB_DS',{}).then(function(r){
     list.innerHTML='';
     if(!r||!r.ok){list.appendChild(el('div',{class:'err',text:(r&&r.message)||'Lỗi'}));return}
     if(dem)dem.textContent='('+r.ds.length+')';
-    if(!r.ds.length){list.appendChild(el('p',{class:'mut',text:'Chưa có biên bản nào được lưu.'}));return}
+    if(!r.ds.length){list.appendChild(el('p',{class:'mut',text:'Chưa có biên bản, hồ sơ nào được lưu.'}));return}
+    var lamMoi=function(){bbVeDs(list,dem)};
+    /* gom */
+    var bb={},bbThu=[],hs={};
+    BB_HS_THU_TU.forEach(function(k){hs[k]={ds:{},thu:[]}});
     r.ds.forEach(function(b){
-      var d=b.data||{};
-      list.appendChild(el('div',{class:'item'},[
-        el('div',{style:'font-weight:bold',text:b.tieuDe||'Biên bản'}),
-        el('div',{class:'mut',text:fmtVN(b.ngay)+(d.diaDiem?' · '+d.diaDiem:'')}),
-        d.nk?el('div',{class:'mut',style:'color:var(--g)',text:'✔ Đã ghi nhật ký'}):null,
-        el('div',{class:'btns'},[
-          el('button',{class:'s',text:'📄 Xuất Word',onclick:function(){if(d.mau)bbXuat(d)}}),
-          el('button',{class:'s',text:'✏️ Sửa',onclick:function(){bbForm(b.mau,b)}}),
-          el('button',{class:'s',text:'⧉ Sao chép',onclick:function(){var c=JSON.parse(JSON.stringify(d));delete c.nk;c.ngay=BBCFG.homNay;bbForm(b.mau,null,c)}}),
-          d.nk?null:el('button',{class:'s',text:'📝 Ghi nhật ký',onclick:function(){bbGhiNk(b)}}),
-          el('button',{class:'d',text:'Xóa',onclick:function(){
-            if(!confirm('Xóa biên bản "'+(b.tieuDe||'')+'" ('+fmtVN(b.ngay)+')?'+(d.nk?'\nNhật ký đã ghi từ biên bản này vẫn giữ nguyên.':'')))return;
-            call('BB_XOA',{ma:b.ma}).then(function(x){if(x&&x.ok){thongBao(x.message);bbVeDs(list,dem)}else alert((x&&x.message)||'Lỗi')}).catch(function(e){alert(errMsg(e))});
-          }})])]));
+      var d=b.data||{},k=(d.hoSo&&BB_HS[d.hoSo.loai])?d.hoSo.loai:bbHsCua(b.mau);
+      if(k){
+        var id=d.hoSo&&d.hoSo.id?d.hoSo.id:'cu-'+b.ma;   // biên bản cũ chưa thuộc hồ sơ: mỗi bản một hồ sơ
+        var g=hs[k].ds[id];
+        if(!g){g=hs[k].ds[id]={id:id,loai:k,ten:(d.hoSo&&d.hoSo.ten)||('Hồ sơ – '+(b.tieuDe||'')+' ('+fmtVN(b.ngay)+')'),ds:[]};hs[k].thu.push(id)}
+        g.ds.push(b);return;
+      }
+      var t=bbTenLoai(b);if(!bb[t]){bb[t]=[];bbThu.push(t)}bb[t].push(b);
+    });
+    /* Biên bản */
+    if(bbThu.length){
+      var n=bbThu.reduce(function(a,t){return a+bb[t].length},0);
+      list.appendChild(bbThuMuc('📝 Biên bản',n,function(than){
+        bbThu.forEach(function(t){than.appendChild(bbThuMuc('📂 '+t,bb[t].length,function(o){bb[t].forEach(function(b){o.appendChild(bbMucDs(b,lamMoi))})},'bbloai'))});
+      },'bbnhom'));
+    }
+    /* các loại hồ sơ */
+    BB_HS_THU_TU.forEach(function(k){
+      var L=hs[k];if(!L.thu.length)return;
+      list.appendChild(bbThuMuc(BB_HS[k].ic+' '+BB_HS[k].ten,L.thu.length,function(than){
+        L.thu.forEach(function(id){
+          var g=L.ds[id];
+          than.appendChild(bbThuMuc('📁 '+g.ten,g.ds.length,function(o){
+            g.ds.forEach(function(b){o.appendChild(bbMucDs(b,lamMoi))});
+            var nut=[];
+            BB_HS[k].mau.forEach(function(m){nut.push(el('button',{class:'s',text:'＋ '+BB_MAU[m].ten.replace(/\s*\(.*\)$/,''),onclick:function(){bbForm(m,null,null,{id:g.id,loai:k,ten:g.ten})}}))});
+            nut.push(el('button',{class:'d',text:'🗑 Xóa cả hồ sơ',onclick:function(){
+              if(!confirm('Xóa cả hồ sơ "'+g.ten+'" ('+g.ds.length+' biên bản/giấy tờ)?\nNhật ký đã ghi vẫn giữ nguyên.'))return;
+              bbXoaNhieu(g.ds.map(function(b){return b.ma})).then(function(loi){thongBao(loi?('Còn '+loi+' biên bản chưa xóa được.'):'Đã xóa hồ sơ.');lamMoi()});
+            }}));
+            o.appendChild(el('div',{class:'btns bbhsnut',style:'margin-top:6px;display:flex;flex-wrap:wrap;gap:8px'},nut));
+          },'bbhs'));
+        });
+      },'bbnhom'));
     });
   }).catch(function(e){list.innerHTML='';list.appendChild(el('div',{class:'err',text:'Lỗi: '+errMsg(e)}))});
+}
+function bbXoaNhieu(mas){
+  var loi=0;
+  return mas.reduce(function(p,ma){return p.then(function(){return call('BB_XOA',{ma:ma}).then(function(x){if(!x||!x.ok)loi++},function(){loi++})})},Promise.resolve()).then(function(){return loi});
+}
+/* một biên bản trong danh sách đã tạo */
+function bbMucDs(b,lamMoi){
+  var d=b.data||{};
+  return el('div',{class:'item'},[
+    el('div',{style:'font-weight:bold',text:b.tieuDe||'Biên bản'}),
+    el('div',{class:'mut',text:fmtVN(b.ngay)+(d.diaDiem?' · '+d.diaDiem:'')}),
+    d.nk?el('div',{class:'mut',style:'color:var(--g)',text:'✔ Đã ghi nhật ký'}):null,
+    el('div',{class:'btns',style:'flex-wrap:wrap'},[
+      el('button',{class:'s',text:'📥 Tải xuống',onclick:function(){if(d.mau)bbXuat(d)}}),
+      el('button',{class:'s',text:'✏️ Sửa',onclick:function(){bbForm(b.mau,b)}}),
+      el('button',{class:'s',text:'⧉ Sao chép',onclick:function(){var c=JSON.parse(JSON.stringify(d));delete c.nk;c.ngay=BBCFG.homNay;bbForm(b.mau,null,c)}}),
+      d.nk?null:el('button',{class:'s',text:'📝 Ghi nhật ký',onclick:function(){bbGhiNk(b)}}),
+      el('button',{class:'d',text:'Xóa',onclick:function(){
+        if(!confirm('Xóa biên bản "'+(b.tieuDe||'')+'" ('+fmtVN(b.ngay)+')?'+(d.nk?'\nNhật ký đã ghi từ biên bản này vẫn giữ nguyên.':'')))return;
+        call('BB_XOA',{ma:b.ma}).then(function(x){if(x&&x.ok){thongBao(x.message);lamMoi()}else alert((x&&x.message)||'Lỗi')}).catch(function(e){alert(errMsg(e))});
+      }})])]);
 }
 
 /* ---- ô nhập ---- */
@@ -1506,7 +1575,8 @@ function bbMoi(mau){
     ngay:u.homNay,gio:'',diaDiem:'',tp:[me],lap:0,dt:{},ck:{xung:'ông'},noiDung:'',ketLuan:'',gioKT:'',ngayKT:'',soBan:'03'};
 }
 /* rec: biên bản đã lưu (sửa); f0: dữ liệu có sẵn (sao chép) */
-function bbForm(mau,rec,f0){
+/* hs0: {id, loai, ten} – thêm biên bản vào hồ sơ có sẵn (từ thư mục hồ sơ) */
+function bbForm(mau,rec,f0,hs0){
   var f=rec?JSON.parse(JSON.stringify(rec.data||{})):(f0||null);
   if(!f&&!rec){
     var nh=null;try{nh=JSON.parse(localStorage.getItem(bbNhapKey(mau))||'null')}catch(e){}
@@ -1517,8 +1587,29 @@ function bbForm(mau,rec,f0){
   BB_NHAP=rec?null:f;
   var dl=el('datalist',{id:'bbNguoi'},(BBCFG.nguoi||[]).map(function(n){return el('option',{value:n.ten})}));
   var timNguoi=function(t){return (BBCFG.nguoi||[]).filter(function(n){return n.ten===t})[0]};
+  /* 30/12/2026 (c): mẫu thuộc một loại hồ sơ → chọn hồ sơ (thư mục) chứa biên bản này: hồ sơ có sẵn hoặc hồ sơ mới */
+  var hsLoai=bbHsCua(mau),hsThe=null;
+  if(hsLoai){
+    if(hs0)f.hoSo={id:hs0.id,loai:hsLoai,ten:hs0.ten};
+    if(!f.hoSo||!f.hoSo.id)f.hoSo={id:'',loai:hsLoai,ten:(f.hoSo&&f.hoSo.ten)||''};
+    var hsSel=el('select',{},[el('option',{value:'',text:'— Hồ sơ mới —'})]);
+    var hsTen=bbO(f.hoSo,'ten','Tên hồ sơ',{ph:'Để trống: tự đặt theo nội dung, VD "Hồ sơ tiếp nhận Cu li lớn – bản Xốp Pột"'});
+    var capHs=function(){var moi=!hsSel.value;hsTen.w.style.display=moi?'':'none';
+      if(!moi){var o=hsSel.options[hsSel.selectedIndex];f.hoSo.id=hsSel.value;f.hoSo.ten=o.dataset.ten||o.textContent}else if(f.hoSo.id){f.hoSo.id='';f.hoSo.ten='';hsTen.i.value=''}f.hoSo.loai=hsLoai;bbNhapLuu()};
+    hsSel.onchange=capHs;
+    hsThe=el('div',{class:'card bbhsthe'},[el('label',{class:'l',text:BB_HS[hsLoai].ic+' Thuộc '+BB_HS[hsLoai].ten.toLowerCase()}),hsSel,hsTen.w,
+      el('div',{class:'hint',text:'Mỗi hồ sơ là một thư mục trong "Biên bản / hồ sơ đã tạo", chứa tất cả biên bản, giấy tờ của vụ việc.'})]);
+    if(f.hoSo.id){var o0=el('option',{value:f.hoSo.id,text:f.hoSo.ten});o0.dataset.ten=f.hoSo.ten;hsSel.appendChild(o0)}
+    hsSel.value=f.hoSo.id;capHs();
+    /* các hồ sơ đã có cùng loại (từ danh sách đã lưu) */
+    callView('BB_DS',{}).then(function(r){
+      if(!r||!r.ok)return;var co={};co[f.hoSo.id]=1;
+      r.ds.forEach(function(b){var h=(b.data||{}).hoSo;if(h&&h.id&&h.loai===hsLoai&&!co[h.id]){co[h.id]=1;var o=el('option',{value:h.id,text:h.ten});o.dataset.ten=h.ten;hsSel.appendChild(o)}});
+    }).catch(function(){});
+  }
   var con=[dl,el('div',{class:'card'},[el('p',{class:'hello',text:(rec?'Sửa ':'')+BB_MAU[mau].ten}),
     el('div',{class:'hint',text:'Ô nào để trống thì khi xuất: phần tùy chọn (người chứng kiến, đối tượng…) sẽ không có trong file; ô bắt buộc để chấm "……" để ghi tay.'})])];
+  if(hsThe)con.push(hsThe);
   var msg=el('div',{});
   if(mau==='KT'){
     var hdO=bbO(f,'hd','Từ dùng trong nội dung',{ph:'kiểm tra / làm việc / ghi nhận…'});
@@ -1626,6 +1717,11 @@ function bbForm(mau,rec,f0){
     var g=bbGom(f);
     if(!g.ngay){alert('Vui lòng chọn ngày.');return}
     if(rec&&rec.data&&rec.data.nk)g.nk=rec.data.nk;
+    if(hsLoai){   // hồ sơ mới: tạo mã + tên (trống thì tự đặt); lưu lại vào f để lần lưu sau cùng hồ sơ
+      if(!g.hoSo.id)g.hoSo.id='HS'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      if(!String(g.hoSo.ten||'').trim())g.hoSo.ten=bbTenHsMoi(g);
+      g.hoSo.loai=hsLoai;f.hoSo.id=g.hoSo.id;f.hoSo.ten=g.hoSo.ten;f.hoSo.loai=hsLoai;
+    }
     nutLuu.disabled=nutChiLuu.disabled=true;msg.innerHTML='';
     var p={mau:mau,ngay:g.ngay,tieuDe:bbTieuDe(g),data:g};if(maDaLuu)p.ma=maDaLuu;
     call('BB_LUU',p).then(function(r){
@@ -1725,6 +1821,12 @@ function bbSangNk(b){
 function bbGanNk(bb,maNk){
   var d=JSON.parse(JSON.stringify(bb.data||{}));d.nk=maNk;
   return call('BB_LUU',{ma:bb.ma,mau:bb.mau,ngay:bb.ngay,tieuDe:bb.tieuDe,data:d});
+}
+/* tên tự đặt cho hồ sơ mới */
+function bbTenHsMoi(g){
+  var k=(g.hoSo&&g.hoSo.loai)||bbHsCua(g.mau),ten=k==='DV'?'Hồ sơ tiếp nhận':(BB_HS[k]?BB_HS[k].ten:'Hồ sơ');
+  var vat=g.mau==='TN'?(g.taiSan||[]).map(function(t){return String(t.tenVN||'').trim()}).filter(Boolean).join(', '):'';
+  return ten+(vat?' '+vat:'')+(g.diaDiem?' – '+String(g.diaDiem).trim():'')+' ('+fmtVN(g.ngay)+')';
 }
 /* chuẩn hóa dữ liệu trước khi lưu/xuất */
 function bbGom(f){
