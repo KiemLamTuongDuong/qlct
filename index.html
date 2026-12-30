@@ -1921,16 +1921,25 @@ function act(ma,dongY,b1,b2){
 function nkHome(tab,edit,preset){
   if(CFG){nkRender(tab||'ghi',edit,preset);return}
   show([msgCard('Đang tải cấu hình…')],boot);
-  callCfg('NK_CAUHINH',function(r){CFG=r}).then(function(r){
+  callCfg('NK_CAUHINH',nkCfgMoi).then(function(r){
     if(!r||!r.ok){show([msgCard((r&&r.message)||'Lỗi',true)],boot);return}
     CFG=r;nkRender(tab||'ghi',edit,preset);
   }).catch(function(e){show([msgCard('Lỗi: '+errMsg(e),true,[retry(function(){nkHome()})])],boot)});
+}
+/* 30/12/2026: cấu hình mới tải về (ngầm) khác bản đã lưu – ví dụ vừa thêm cột mới – mà phiếu Ghi mới đang mở, chưa nhập gì → vẽ lại ngay */
+var NK_DANG=null;
+function nkCfgMoi(r){
+  var cu=JSON.stringify((CFG&&CFG.hoatDong)||[]);CFG=r;
+  var d=NK_DANG;if(!d||!d.body.isConnected||d.go||d.tab!=='ghi'||d.edit||d.preset)return;
+  if(cu!==JSON.stringify(r.hoatDong||[]))nkRender('ghi');
 }
 function nkRender(tab,edit,preset){
   var t1=el('button',{class:tab==='ghi'?'on':'',text:edit?'Sửa nhật ký':'Ghi mới',onclick:function(){nkRender('ghi')}});
   var t2=el('button',{class:tab==='ds'?'on':'',text:'Danh sách',onclick:function(){nkRender('ds')}});
   var body=el('div',{});
   show([el('div',{class:'tabs'},[t1,t2]),body],boot);
+  var d=NK_DANG={body:body,tab:tab,edit:edit,preset:preset,go:false},ch=function(){d.go=true};
+  body.addEventListener('input',ch,true);body.addEventListener('change',ch,true);
   if(tab==='ghi')nkForm(body,edit,preset);else nkList(body);
 }
 function pad(n){return ('0'+n).slice(-2)}
