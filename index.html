@@ -221,7 +221,9 @@ table.tbl{border-collapse:collapse;font-size:12px;width:100%}table.tbl th,table.
 table.tbl th{background:#e6f2ea}table.tbl tr.tong td{font-weight:bold;background:#f1f6f3}table.tbl tr.nhom td{font-weight:bold;color:#2e5d45;background:#f8faf9}
 .bctong{font-size:12.5px;color:#33463c;margin-top:8px;padding:6px 8px;background:#f4f8f5;border-radius:8px;line-height:1.5}.bctong b{color:#1d2b24}
 .vf{position:relative}.vf>span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:8.5px;color:#52514e;white-space:nowrap;line-height:12px}
-.kpi .ks .ksn{display:block;margin-top:2px;color:#33463c}table.tbl td:first-child,table.tbl th:first-child{text-align:left;position:sticky;left:0;background:#fff}
+.kpi .ks .ksn{display:block;margin-top:2px;color:#33463c}
+.kpi .kvdai{font-size:clamp(15px,4.4vw,22px);line-height:1.25}
+.kpi .ksnhom{text-align:left;margin-top:4px}.kpi .ksnhom div{display:flex;justify-content:space-between;gap:6px;padding:1px 0;border-top:1px dashed #e1e8e4}.kpi .ksnhom b{color:#33463c;font-weight:600;white-space:nowrap}table.tbl td:first-child,table.tbl th:first-child{text-align:left;position:sticky;left:0;background:#fff}
 @media print{header,.tabs,.noprint,#back{display:none!important}body{background:#fff}.card,.kpi{break-inside:avoid}}
 .nvdb{font-size:14px;color:#56635b;background:#f3f6f4;border-radius:8px;padding:6px 10px;margin:6px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.nvdb:empty{display:none}.nvdb.xong{color:#1f7a3f;background:#e9f6ee}.nvdb.loi{color:#9a5b00;background:#fff4e0}.nvdb button{padding:4px 10px;font-size:14px}
 .bcmuc textarea.bcnd{width:100%;box-sizing:border-box;font-size:15px;line-height:1.45;resize:vertical;overflow:hidden}
@@ -3996,6 +3998,8 @@ function bcKem(node,dong){return el('div',{},[node,dong])}
 /* parts: [[tên, số, đơn vị, số lẻ]] → "Tổng: Tuần tra 107 đợt · …" */
 function bcTongDong(nhan,parts){return el('div',{class:'bctong'},[el('b',{text:nhan+': '}),parts.map(function(p){return p[0]+' '+fmtN(p[1],p[3]||0)+' '+p[2]}).join(' · ')])}
 function bcCoNhom(r){return r.pham==='hat'&&r.k&&r.k.tt_dot_kl!==undefined}
+/* từng nhóm: [[tên, 'a đợt - b người']] (chỉ toàn hạt); xem của tôi → [] */
+function bcNhomDs(r,f){if(!bcCoNhom(r))return [];return BC_NHOM.map(function(n){return [n[1],fmtN(r.k[f+'_dot_'+n[0]])+' đợt - '+fmtN(r.k[f+'_ng_'+n[0]])+' người']})}
 function bcNhomTxt(r,f){if(!bcCoNhom(r))return '';return BC_NHOM.map(function(n){return n[1].replace('Cộng đồng, UBND xã','Cộng đồng')+' '+fmtN(r.k[f+'_'+n[0]])}).join(' · ')}
 /* bảng theo đối tượng: Hạt Kiểm lâm (nhật ký), từng chủ rừng + cộng chủ rừng, cộng đồng/UBND xã + cộng, tổng cộng */
 function bcBangDt(r){
@@ -4053,8 +4057,8 @@ function bcRender(r){
   nodes.push(el('div',{class:'card'},[el('p',{class:'hello',text:'Báo cáo '+(r.pham==='hat'?'toàn hạt':'của '+r.ten)}),el('div',{class:'mut',text:'Kỳ báo cáo: '+ky})]));
   var k=r.k,nv=r.nv;
   var kp=[
-    ['Tuần tra (đợt)',fmtN(k.tt_dot),fmtN(k.tt_ng)+' lượt người',bcNhomTxt(r,'tt_dot')],
-    ['Tuyên truyền PL (đợt)',fmtN(k.pl_dot),fmtN(k.pl_ng)+' lượt người',bcNhomTxt(r,'pl_dot')],
+    ['Tuần tra',fmtN(k.tt_dot)+' đợt - '+fmtN(k.tt_ng)+' người','',bcNhomDs(r,'tt')],   /* 31/12/2026: đợt - người cùng dòng; tách từng nhóm */
+    ['Tuyên truyền PL',fmtN(k.pl_dot)+' đợt - '+fmtN(k.pl_ng)+' người','',bcNhomDs(r,'pl')],
     ['Tập huấn LL khác (lớp)',fmtN(k.th_lop),fmtN(k.th_ng)+' người tham gia'],
     ['Vụ vi phạm xử lý',fmtN(k.vp_vu),'Nộp NSNN '+fmtN(k.vp_tien)+' đ'],
     ['Gỗ khai thác (M3)',fmtN(k.kt_rt+k.kt_cay,1),'RT '+fmtN(k.kt_rt,1)+' · cây PT '+fmtN(k.kt_cay,1)],
@@ -4066,7 +4070,8 @@ function bcRender(r){
     ['Nhiệm vụ hoàn thành',nv.tong?(Math.round((nv.ht+nv.cham)*100/nv.tong)+'%'):'–',(nv.ht+nv.cham)+' / '+nv.tong+' nhiệm vụ'],
     ['Chưa hoàn thành (quá hạn)',String(nv.chua),'Đang thực hiện: '+nv.dang+' · chậm: '+nv.cham]];   /* 16/12/2026 (c): bỏ ô "Số buổi làm việc" */
   nodes.push(el('div',{class:'kg'},kp.map(function(x){
-    return el('div',{class:'kpi'},[el('div',{class:'kl',text:x[0]}),el('div',{class:'kv',text:x[1]}),el('div',{class:'ks'},[x[3]?el('span',{class:'ksn',text:x[3]}):null,el('span',{text:x[2]})])]);
+    return el('div',{class:'kpi'},[el('div',{class:'kl',text:x[0]}),el('div',{class:'kv'+(String(x[1]).length>12?' kvdai':''),text:x[1]}),
+      Array.isArray(x[3])?el('div',{class:'ks ksnhom'},x[3].map(function(d){return el('div',{},[el('span',{text:d[0]}),el('b',{text:d[1]})])})):el('div',{class:'ks'},[x[3]?el('span',{class:'ksn',text:x[3]}):null,el('span',{text:x[2]})])]);
   })));
   var S3=[{n:'Tuần tra',c:SER[0]},{n:'Tuyên truyền',c:SER[1]},{n:'Tập huấn LL khác',c:SER[2]}];
   var hl=[r.ky.tu,r.ky.den],ch=[];
