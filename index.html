@@ -218,7 +218,10 @@ main.wide{max-width:1160px}
 table.hat td.on{box-shadow:inset 0 0 0 2px var(--g2);background:#d6ecde}
 table.cmt td{max-width:92px;min-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;font-size:11px}
 table.tbl{border-collapse:collapse;font-size:12px;width:100%}table.tbl th,table.tbl td{border:1px solid var(--line);padding:4px 6px;text-align:right}
-table.tbl th{background:#e6f2ea}table.tbl td:first-child,table.tbl th:first-child{text-align:left;position:sticky;left:0;background:#fff}
+table.tbl th{background:#e6f2ea}table.tbl tr.tong td{font-weight:bold;background:#f1f6f3}table.tbl tr.nhom td{font-weight:bold;color:#2e5d45;background:#f8faf9}
+.bctong{font-size:12.5px;color:#33463c;margin-top:8px;padding:6px 8px;background:#f4f8f5;border-radius:8px;line-height:1.5}.bctong b{color:#1d2b24}
+.vf{position:relative}.vf>span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:8.5px;color:#52514e;white-space:nowrap;line-height:12px}
+.kpi .ks .ksn{display:block;margin-top:2px;color:#33463c}table.tbl td:first-child,table.tbl th:first-child{text-align:left;position:sticky;left:0;background:#fff}
 @media print{header,.tabs,.noprint,#back{display:none!important}body{background:#fff}.card,.kpi{break-inside:avoid}}
 .nvdb{font-size:14px;color:#56635b;background:#f3f6f4;border-radius:8px;padding:6px 10px;margin:6px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.nvdb:empty{display:none}.nvdb.xong{color:#1f7a3f;background:#e9f6ee}.nvdb.loi{color:#9a5b00;background:#fff4e0}.nvdb button{padding:4px 10px;font-size:14px}
 .bcmuc textarea.bcnd{width:100%;box-sizing:border-box;font-size:15px;line-height:1.45;resize:vertical;overflow:hidden}
@@ -3793,7 +3796,7 @@ function chartV(data,series,d,hl){
   for(var m=0;m<12;m++){
     (function(m){
       var bars=series.map(function(s,k){var v=data[k][m]||0;
-        return el('div',{class:'vf','data-tip':'Tháng '+(m+1)+' · '+s.n+': '+fmtN(v,d),style:'height:'+(v>0?Math.max(1,v*100/mx):0)+'%;background:'+s.c})});
+        return el('div',{class:'vf','data-tip':'Tháng '+(m+1)+' · '+s.n+': '+fmtN(v,d),style:'height:'+(v>0?Math.max(1,v*100/mx):0)+'%;background:'+s.c},series.length>1&&v?[el('span',{text:fmtN(v,d)})]:[])});   /* 31/12/2026: số trên đầu từng cột */
       var tot=0;series.forEach(function(s,k){tot+=data[k][m]||0});
       cols.push(el('div',{class:'vc'+(hl&&m+1>=hl[0]&&m+1<=hl[1]?' in':'')},[el('div',{class:'vt',text:series.length===1&&tot?fmtN(tot,d):''}),el('div',{class:'vbs'},bars),el('div',{class:'vn',text:'T'+(m+1)})]));
     })(m);
@@ -3885,7 +3888,7 @@ function chartCard(title,node,note,cls){return el('div',{class:'card ch'+(cls?' 
 function tbl(heads,rows){
   var t=el('table',{class:'tbl'}),tr=el('tr',{});
   heads.forEach(function(h){tr.appendChild(el('th',{text:h}))});t.appendChild(tr);
-  rows.forEach(function(r){var x=el('tr',{});r.forEach(function(c){x.appendChild(el('td',{text:String(c)}))});t.appendChild(x)});
+  rows.forEach(function(r){var cl=r&&r.cls,c0=cl?r.c:r,x=el('tr',cl?{class:cl}:{});c0.forEach(function(c){x.appendChild(el('td',{text:String(c)}))});t.appendChild(x)});   /* {cls:'tong'|'nhom', c:[...]} = dòng tổng (31/12/2026) */
   return el('div',{style:'overflow-x:auto'},[t]);
 }
 /* Bảng tổng hợp kế hoạch tuần tra rừng theo tháng (KHTT_BANG). Mặc định tháng cuối của kỳ báo cáo. */
@@ -3986,6 +3989,47 @@ function chiTraBang(r){
   });
   return el('div',{class:'cbcuon'},[t]);
 }
+/* ===== 31/12/2026: dòng tổng và tách theo nhóm (Hạt Kiểm lâm – nhật ký | chủ rừng | cộng đồng, UBND xã – Số liệu tháng) ===== */
+var BC_NHOM=[['kl','Hạt Kiểm lâm'],['cr','Chủ rừng'],['cd','Cộng đồng, UBND xã']];
+function bcCong(a,k){var s=0;(a||[]).forEach(function(x){s+=Number(k?x[k]:x)||0});return Math.round(s*100)/100}
+function bcKem(node,dong){return el('div',{},[node,dong])}
+/* parts: [[tên, số, đơn vị, số lẻ]] → "Tổng: Tuần tra 107 đợt · …" */
+function bcTongDong(nhan,parts){return el('div',{class:'bctong'},[el('b',{text:nhan+': '}),parts.map(function(p){return p[0]+' '+fmtN(p[1],p[3]||0)+' '+p[2]}).join(' · ')])}
+function bcCoNhom(r){return r.pham==='hat'&&r.k&&r.k.tt_dot_kl!==undefined}
+function bcNhomTxt(r,f){if(!bcCoNhom(r))return '';return BC_NHOM.map(function(n){return n[1].replace('Cộng đồng, UBND xã','Cộng đồng')+' '+fmtN(r.k[f+'_'+n[0]])}).join(' · ')}
+/* bảng theo đối tượng: Hạt Kiểm lâm (nhật ký), từng chủ rừng + cộng chủ rừng, cộng đồng/UBND xã + cộng, tổng cộng */
+function bcBangDt(r){
+  var out=[],k=r.k,co=bcCoNhom(r),f=['tt','tt_ng','pl','pl_ng'],cong=function(a,ten,cls){var o={ten:ten,cls:cls};f.forEach(function(x){o[x]=bcCong(a,x)});return o};
+  if(!co)return r.dt.concat(r.dt.length>1?[cong(r.dt,'Tổng cộng','tong')]:[]);
+  var kl={ten:'Hạt Kiểm lâm (nhật ký công tác)',cls:'nhom',tt:k.tt_dot_kl,tt_ng:k.tt_ng_kl,pl:k.pl_dot_kl,pl_ng:k.pl_ng_kl};
+  out.push(kl);
+  var cr=r.dt.filter(function(x){return x.nhom!=='cd'}),cd=r.dt.filter(function(x){return x.nhom==='cd'});
+  var tCr={ten:'Cộng chủ rừng',cls:'nhom',tt:k.tt_dot_cr,tt_ng:k.tt_ng_cr,pl:k.pl_dot_cr,pl_ng:k.pl_ng_cr},tCd={ten:'Cộng cộng đồng, UBND xã',cls:'nhom',tt:k.tt_dot_cd,tt_ng:k.tt_ng_cd,pl:k.pl_dot_cd,pl_ng:k.pl_ng_cd};
+  out=out.concat(cr,[tCr],cd,[tCd]);
+  out.push({ten:'Tổng cộng',cls:'tong',tt:k.tt_dot,tt_ng:k.tt_ng,pl:k.pl_dot,pl_ng:k.pl_ng});
+  return out;
+}
+function bcTongDt(r){
+  var k=r.k;if(!bcCoNhom(r))return bcTongDong('Tổng',[['Tuần tra',bcCong(r.dt,'tt'),'đợt'],['Tuyên truyền',bcCong(r.dt,'pl'),'đợt']]);
+  return el('div',{class:'bctong'},[
+    el('div',{},[el('b',{text:'Chủ rừng: '}),'tuần tra '+fmtN(k.tt_dot_cr)+' đợt · tuyên truyền '+fmtN(k.pl_dot_cr)+' đợt']),
+    el('div',{},[el('b',{text:'Cộng đồng, UBND xã: '}),'tuần tra '+fmtN(k.tt_dot_cd)+' đợt · tuyên truyền '+fmtN(k.pl_dot_cd)+' đợt']),
+    el('div',{},[el('b',{text:'Hạt Kiểm lâm (nhật ký): '}),'tuần tra '+fmtN(k.tt_dot_kl)+' đợt · tuyên truyền '+fmtN(k.pl_dot_kl)+' đợt']),
+    el('div',{},[el('b',{text:'Tổng chung: '}),'tuần tra '+fmtN(k.tt_dot)+' đợt · tuyên truyền '+fmtN(k.pl_dot)+' đợt'])]);
+}
+function bcTongThang(r){
+  var T=r.thang,co=bcCoNhom(r)&&T.tt_kl,ct=function(a,b){return co?' ('+BC_NHOM.map(function(n){return n[1]+' '+fmtN(bcCong(T[a+'_'+n[0]]))}).join(', ')+')':''};
+  return el('div',{class:'bctong'},[
+    el('div',{},[el('b',{text:'Cả năm '+T.nam+' – tuần tra: '}),fmtN(bcCong(T.tt))+' đợt'+ct('tt')]),
+    el('div',{},[el('b',{text:'Tuyên truyền: '}),fmtN(bcCong(T.pl))+' đợt'+ct('pl')]),
+    el('div',{},[el('b',{text:'Tập huấn lực lượng khác: '}),fmtN(bcCong(T.th))+' lớp'])]);
+}
+/* thêm dòng "Tổng cộng" vào cuối bảng theo xã: trả [{dong}] – x.tong → dòng tổng đã định dạng */
+function bcThemTong(a,keys,le){
+  if(a.length<2)return a;
+  var c=['Tổng cộng'];keys.forEach(function(k,i){c.push(fmtN(bcCong(a,k),le[i]))});
+  return a.concat([{tong:1,dong:{cls:'tong',c:c}}]);
+}
 function bcRender(r){
   var nam=el('input',{type:'number',value:String(BC.nam),min:'2000',max:'2100'});
   var mk=function(v){var s=el('select',{});for(var m=1;m<=12;m++)s.appendChild(el('option',{value:String(m),text:'Tháng '+m}));s.value=String(v);return s};
@@ -4009,8 +4053,8 @@ function bcRender(r){
   nodes.push(el('div',{class:'card'},[el('p',{class:'hello',text:'Báo cáo '+(r.pham==='hat'?'toàn hạt':'của '+r.ten)}),el('div',{class:'mut',text:'Kỳ báo cáo: '+ky})]));
   var k=r.k,nv=r.nv;
   var kp=[
-    ['Tuần tra (đợt)',fmtN(k.tt_dot),fmtN(k.tt_ng)+' lượt người'],
-    ['Tuyên truyền PL (đợt)',fmtN(k.pl_dot),fmtN(k.pl_ng)+' lượt người'],
+    ['Tuần tra (đợt)',fmtN(k.tt_dot),fmtN(k.tt_ng)+' lượt người',bcNhomTxt(r,'tt_dot')],
+    ['Tuyên truyền PL (đợt)',fmtN(k.pl_dot),fmtN(k.pl_ng)+' lượt người',bcNhomTxt(r,'pl_dot')],
     ['Tập huấn LL khác (lớp)',fmtN(k.th_lop),fmtN(k.th_ng)+' người tham gia'],
     ['Vụ vi phạm xử lý',fmtN(k.vp_vu),'Nộp NSNN '+fmtN(k.vp_tien)+' đ'],
     ['Gỗ khai thác (M3)',fmtN(k.kt_rt+k.kt_cay,1),'RT '+fmtN(k.kt_rt,1)+' · cây PT '+fmtN(k.kt_cay,1)],
@@ -4022,7 +4066,7 @@ function bcRender(r){
     ['Nhiệm vụ hoàn thành',nv.tong?(Math.round((nv.ht+nv.cham)*100/nv.tong)+'%'):'–',(nv.ht+nv.cham)+' / '+nv.tong+' nhiệm vụ'],
     ['Chưa hoàn thành (quá hạn)',String(nv.chua),'Đang thực hiện: '+nv.dang+' · chậm: '+nv.cham]];   /* 16/12/2026 (c): bỏ ô "Số buổi làm việc" */
   nodes.push(el('div',{class:'kg'},kp.map(function(x){
-    return el('div',{class:'kpi'},[el('div',{class:'kl',text:x[0]}),el('div',{class:'kv',text:x[1]}),el('div',{class:'ks',text:x[2]})]);
+    return el('div',{class:'kpi'},[el('div',{class:'kl',text:x[0]}),el('div',{class:'kv',text:x[1]}),el('div',{class:'ks'},[x[3]?el('span',{class:'ksn',text:x[3]}):null,el('span',{text:x[2]})])]);
   })));
   var S3=[{n:'Tuần tra',c:SER[0]},{n:'Tuyên truyền',c:SER[1]},{n:'Tập huấn LL khác',c:SER[2]}];
   var hl=[r.ky.tu,r.ky.den],ch=[];
@@ -4030,26 +4074,29 @@ function bcRender(r){
   if(r.pham==='hat'){
     var X=function(key){return r.xa.map(function(x){return {l:x.ten,v:[x[key]]}})};
     // nhóm 1: tuần tra, tuyên truyền, tập huấn
-    ch.push(chartCard('Tuần tra, tuyên truyền, tập huấn theo địa bàn (đợt/lớp)',chartH(r.xa.map(function(x){return {l:x.ten,v:[x.tt,x.pl,x.th]}}),S3,0),'Theo xã ở ô Địa điểm của nhật ký; không chọn xã thì theo địa bàn của người nhập.'));
-    ch.push(chartCard('Tuần tra, tuyên truyền theo đối tượng (đợt)',chartH(r.dt.map(function(x){return {l:x.ten,v:[x.tt,x.pl]}}),S3.slice(0,2),0),'Số liệu chủ rừng, cộng đồng, chính quyền nhập ở Số liệu tháng.'));
-    ch.push(chartCard('Tuần tra, tuyên truyền, tập huấn theo tháng – năm '+r.thang.nam,chartV([r.thang.tt,r.thang.pl,r.thang.th],S3,0,hl),'Cột có nền là các tháng trong kỳ báo cáo.','full'));
+    ch.push(chartCard('Tuần tra, tuyên truyền, tập huấn theo địa bàn (đợt/lớp)',bcKem(chartH(r.xa.map(function(x){return {l:x.ten,v:[x.tt,x.pl,x.th]}}),S3,0),
+      bcTongDong('Tổng (Kiểm lâm, theo nhật ký)',[['Tuần tra',bcCong(r.xa,'tt'),'đợt'],['Tuyên truyền',bcCong(r.xa,'pl'),'đợt'],['Tập huấn',bcCong(r.xa,'th'),'lớp']])),'Theo xã ở ô Địa điểm của nhật ký; không chọn xã thì theo địa bàn của người nhập.'));
+    ch.push(chartCard('Tuần tra, tuyên truyền theo đối tượng (đợt)',bcKem(chartH(r.dt.map(function(x){return {l:x.ten,v:[x.tt,x.pl]}}),S3.slice(0,2),0),bcTongDt(r)),'Số liệu chủ rừng, cộng đồng, chính quyền nhập ở Số liệu tháng.'));
+    ch.push(chartCard('Tuần tra, tuyên truyền, tập huấn theo tháng – năm '+r.thang.nam,bcKem(chartV([r.thang.tt,r.thang.pl,r.thang.th],S3,0,hl),bcTongThang(r)),'Cột có nền là các tháng trong kỳ báo cáo.','full'));
     if(r.canBo){var cbB=chartCanBo(r);
       ch.push(chartCard('Tuần tra, tuyên truyền theo cán bộ (đợt)',cbB[1],null,'full'));
       ch.push(chartCard('Nhiệm vụ được giao theo cán bộ',cbB[0],null,'full'));}
     // nhóm 2: khai thác
-    ch.push(chartCard('Gỗ khai thác theo địa bàn (M3)',chartH(X('kt'),[{n:'Gỗ khai thác',c:ONE}],1)));
-    ch.push(chartCard('Khai thác gỗ theo tháng (M3) – năm '+r.thang.nam,chartV([r.thang.kt],[{n:'Gỗ khai thác',c:ONE}],1,hl)));
+    ch.push(chartCard('Gỗ khai thác theo địa bàn (M3)',bcKem(chartH(X('kt'),[{n:'Gỗ khai thác',c:ONE}],1),bcTongDong('Tổng',[['Gỗ khai thác',bcCong(r.xa,'kt'),'M3',1]]))));
+    ch.push(chartCard('Khai thác gỗ theo tháng (M3) – năm '+r.thang.nam,bcKem(chartV([r.thang.kt],[{n:'Gỗ khai thác',c:ONE}],1,hl),bcTongDong('Cả năm '+r.thang.nam,[['Gỗ khai thác',bcCong(r.thang.kt),'M3',1]]))));
     // nhóm 3: phát triển rừng, diễn biến rừng
-    ch.push(chartCard('Trồng rừng theo địa bàn (ha)',chartH(r.xa.map(function(x){return {l:x.ten,v:[x.tr,x.trph||0]}}),[{n:'Rừng tập trung',c:SER[0]},{n:'Phòng hộ, đặc dụng',c:SER[1]}],1)));
-    ch.push(chartCard('Diễn biến rừng theo địa bàn (ha)',chartH(r.xa.map(function(x){return {l:x.ten,v:[x.dbr,x.dbr_nn||0]}}),[{n:'Ngoại nghiệp',c:SER[0]},{n:'Nội nghiệp',c:SER[1]}],1)));
+    ch.push(chartCard('Trồng rừng theo địa bàn (ha)',bcKem(chartH(r.xa.map(function(x){return {l:x.ten,v:[x.tr,x.trph||0]}}),[{n:'Rừng tập trung',c:SER[0]},{n:'Phòng hộ, đặc dụng',c:SER[1]}],1),
+      bcTongDong('Tổng',[['Rừng tập trung',bcCong(r.xa,'tr'),'ha',1],['Phòng hộ, đặc dụng',bcCong(r.xa,'trph'),'ha',1]]))));
+    ch.push(chartCard('Diễn biến rừng theo địa bàn (ha)',bcKem(chartH(r.xa.map(function(x){return {l:x.ten,v:[x.dbr,x.dbr_nn||0]}}),[{n:'Ngoại nghiệp',c:SER[0]},{n:'Nội nghiệp',c:SER[1]}],1),
+      bcTongDong('Tổng',[['Ngoại nghiệp',bcCong(r.xa,'dbr'),'ha',1],['Nội nghiệp',bcCong(r.xa,'dbr_nn'),'ha',1]]))));
     // nhóm 4: chi trả, nhiệm vụ
-    ch.push(chartCard('Chi trả BVR theo địa bàn (triệu đồng)',chartH(X('ct'),[{n:'Chi trả',c:ONE}],1)));
+    ch.push(chartCard('Chi trả BVR theo địa bàn (triệu đồng)',bcKem(chartH(X('ct'),[{n:'Chi trả',c:ONE}],1),bcTongDong('Tổng',[['Chi trả',bcCong(r.xa,'ct'),'triệu đồng',1]]))));
     ch.push(chartCard('Nhiệm vụ theo trạng thái (theo hạn trong kỳ)',chartDonut(nvParts)));
     /* 16/12/2026 (c): bỏ biểu đồ "Số buổi làm việc theo cán bộ" */
   }else{
-    ch.push(chartCard('Tuần tra, tuyên truyền, tập huấn theo tháng – năm '+r.thang.nam,chartV([r.thang.tt,r.thang.pl,r.thang.th],S3,0,hl),'Cột có nền là các tháng trong kỳ báo cáo.','full'));
-    ch.push(chartCard('Khai thác gỗ theo tháng (M3) – năm '+r.thang.nam,chartV([r.thang.kt],[{n:'Gỗ khai thác',c:ONE}],1,hl)));
-    ch.push(chartCard('Số vụ vi phạm theo tháng – năm '+r.thang.nam,chartV([r.thang.vp],[{n:'Số vụ',c:ONE}],0,hl)));
+    ch.push(chartCard('Tuần tra, tuyên truyền, tập huấn theo tháng – năm '+r.thang.nam,bcKem(chartV([r.thang.tt,r.thang.pl,r.thang.th],S3,0,hl),bcTongThang(r)),'Cột có nền là các tháng trong kỳ báo cáo.','full'));
+    ch.push(chartCard('Khai thác gỗ theo tháng (M3) – năm '+r.thang.nam,bcKem(chartV([r.thang.kt],[{n:'Gỗ khai thác',c:ONE}],1,hl),bcTongDong('Cả năm '+r.thang.nam,[['Gỗ khai thác',bcCong(r.thang.kt),'M3',1]]))));
+    ch.push(chartCard('Số vụ vi phạm theo tháng – năm '+r.thang.nam,bcKem(chartV([r.thang.vp],[{n:'Số vụ',c:ONE}],0,hl),bcTongDong('Cả năm '+r.thang.nam,[['Vụ vi phạm',bcCong(r.thang.vp),'vụ']]))));
     ch.push(chartCard('Nhiệm vụ theo trạng thái (theo hạn trong kỳ)',chartDonut(nvParts)));
   }
   if(r.danhGia&&r.danhGia.ds.length)ch.push(chartCard('Đánh giá tuần tra, tuyên truyền của kiểm lâm địa bàn',danhGiaBang(r),'Chỉ tiêu mỗi người mỗi tháng: '+r.danhGia.chiTieu.tt+' đợt tuần tra, '+r.danhGia.chiTieu.pl+' đợt tuyên truyền (theo nhật ký, kể cả đi cùng). Không đủ chỉ tiêu: chưa đạt. Theo quý/năm: đạt khi mọi tháng đều đạt.','full'));
@@ -4058,16 +4105,16 @@ function bcRender(r){
   nodes.push(el('div',{class:'chg'},ch));
   if(r.pham==='hat'){
     nodes.push(el('div',{class:'card'},[el('div',{class:'gt',text:'Bảng số liệu theo địa bàn (xã)'}),
-      tbl(['Xã','Tuần tra','Tuyên truyền','Tập huấn','Vụ VP','Gỗ M3','Trồng ha','Trồng PH/ĐD ha','DBR ngoại nghiệp ha','DBR nội nghiệp ha','Chi trả (tr)'],r.xa.map(function(x){return [x.ten,fmtN(x.tt),fmtN(x.pl),fmtN(x.th),fmtN(x.vp),fmtN(x.kt,1),fmtN(x.tr,1),fmtN(x.trph||0,1),fmtN(x.dbr,1),fmtN(x.dbr_nn||0,1),fmtN(x.ct,1)]}))]));
+      tbl(['Xã','Tuần tra','Tuyên truyền','Tập huấn','Vụ VP','Gỗ M3','Trồng ha','Trồng PH/ĐD ha','DBR ngoại nghiệp ha','DBR nội nghiệp ha','Chi trả (tr)'],bcThemTong(r.xa,['tt','pl','th','vp','kt','tr','trph','dbr','dbr_nn','ct'],[0,0,0,0,1,1,1,1,1,1]).map(function(x){if(x.tong)return x.dong;return [x.ten,fmtN(x.tt),fmtN(x.pl),fmtN(x.th),fmtN(x.vp),fmtN(x.kt,1),fmtN(x.tr,1),fmtN(x.trph||0,1),fmtN(x.dbr,1),fmtN(x.dbr_nn||0,1),fmtN(x.ct,1)]}))]));
     nodes.push(el('div',{class:'card'},[el('div',{class:'gt',text:'Bảng theo đối tượng'}),
-      tbl(['Đối tượng','Tuần tra (đợt)','Số người','Tuyên truyền (đợt)','Số người'],r.dt.map(function(x){return [x.ten,fmtN(x.tt),fmtN(x.tt_ng),fmtN(x.pl),fmtN(x.pl_ng)]}))]));
+      tbl(['Đối tượng','Tuần tra (đợt)','Số người','Tuyên truyền (đợt)','Số người'],bcBangDt(r).map(function(x){var c=[x.ten,fmtN(x.tt),fmtN(x.tt_ng),fmtN(x.pl),fmtN(x.pl_ng)];return x.cls?{cls:x.cls,c:c}:c}))]));
   }
   var nvk=[el('div',{class:'gt',text:'Nhiệm vụ quá hạn chưa hoàn thành'})];
   if(nv.tre.length)nv.tre.forEach(function(t){nvk.push(el('div',{class:'row'},[el('div',{text:t.ten}),el('div',{class:'mut',text:t.nhan+' · hạn '+fmtVN(t.han)})]))});
   else nvk.push(el('div',{class:'mut',text:'Không có.'}));
   nodes.push(el('div',{class:'card'},nvk));
   nodes.push(el('div',{class:'card'},[el('div',{class:'gt',text:r.pham==='hat'?'Bảng theo cán bộ':'Của bạn'}),
-    tbl(['Cán bộ','Tuần tra','Tuyên truyền','Tập huấn','Vụ VP','Nghỉ (ngày)','Nhiệm vụ','Đã xong','Quá hạn'],r.nguoi.map(function(p){return [p.ten+(p.dia?' ('+p.dia+')':''),fmtN(p.tt),fmtN(p.pl),fmtN(p.th),fmtN(p.vp),fmtN(p.nghi,1),p.nvTong,p.nvXong,p.nvTre]}))]));
+    tbl(['Cán bộ','Tuần tra','Tuyên truyền','Tập huấn','Vụ VP','Nghỉ (ngày)','Nhiệm vụ','Đã xong','Quá hạn'],r.nguoi.map(function(p){return [p.ten+(p.dia?' ('+p.dia+')':''),fmtN(p.tt),fmtN(p.pl),fmtN(p.th),fmtN(p.vp),fmtN(p.nghi,1),p.nvTong,p.nvXong,p.nvTre]}).concat(r.pham==='hat'&&r.nguoi.length>1?[{cls:'tong',c:['Tổng cộng',fmtN(bcCong(r.nguoi,'tt')),fmtN(bcCong(r.nguoi,'pl')),fmtN(bcCong(r.nguoi,'th')),fmtN(bcCong(r.nguoi,'vp')),fmtN(bcCong(r.nguoi,'nghi'),1),bcCong(r.nguoi,'nvTong'),bcCong(r.nguoi,'nvXong'),bcCong(r.nguoi,'nvTre')]}]:[]))]));
   if(r.dangNhap){
     var tong=0;r.dangNhap.forEach(function(x){tong+=x.luot});
     var chua=r.dangNhap.filter(function(x){return !x.luot}).length;
@@ -4832,6 +4879,11 @@ function xuatBaoCao(r){
     ['Trồng rừng tập trung','ha',k.tr_rung],['Trồng rừng phòng hộ, đặc dụng','ha',k.tr_ph||0],['Trồng cây phân tán','cây',k.tr_cay],['Chi trả BVR – hộ gia đình','đồng',k.hg_tien],['Chi trả BVR – cộng đồng','đồng',k.cd_tien],
     ['Diễn biến rừng – ngoại nghiệp','ha',k.dbr],['Diễn biến rừng – ngoại nghiệp – số lô','lô',k.dbr_lo],['Diễn biến rừng – nội nghiệp (cập nhật phần mềm)','ha',k.dbr_nn||0],['Diễn biến rừng – nội nghiệp – số lô','lô',k.dbr_nn_lo||0],['Số buổi làm việc','buổi',k.buoi],['Nghỉ','ngày',k.nghi],
     ['Nhiệm vụ có hạn trong kỳ','nhiệm vụ',nv.tong],['– Hoàn thành đúng hạn','nhiệm vụ',nv.ht],['– Hoàn thành chậm','nhiệm vụ',nv.cham],['– Chưa hoàn thành (quá hạn)','nhiệm vụ',nv.chua],['– Đang thực hiện','nhiệm vụ',nv.dang]];
+  if(bcCoNhom(r)){   /* 31/12/2026: tách tuần tra, tuyên truyền theo nhóm */
+    var nh=function(f,dv){return BC_NHOM.map(function(n){return ['   – '+n[1]+(n[0]==='kl'?' (nhật ký)':''),dv,k[f+'_'+n[0]]]})};
+    var iT=C.findIndex(function(x){return x[0]==='Tuần tra'});C.splice.apply(C,[iT+1,0].concat(nh('tt_dot','đợt')));
+    var iP=C.findIndex(function(x){return x[0]==='Tuyên truyền pháp luật'});C.splice.apply(C,[iP+1,0].concat(nh('pl_dot','đợt')));
+  }
   bang('Tổng hợp','BÁO CÁO KẾT QUẢ CÔNG TÁC '+ai,['STT','Chỉ tiêu','Đơn vị','Kết quả'],C.map(function(x,i){return [{v:i+1,s:7},x[0],{v:x[1],s:7},xlNum(x[2])||0]}),[6,42,12,18]);
   var T=r.thang,mo=[];
   for(var m=0;m<12;m++)mo.push([{v:'Tháng '+(m+1)+(m+1>=r.ky.tu&&m+1<=r.ky.den?' *':''),s:3},xlNum(T.tt[m])||0,xlNum(T.pl[m])||0,xlNum(T.th[m])||0,xlNum(T.vp[m])||0,xlNum(T.kt[m])||0,xlNum((T.tr||[])[m])||0,xlNum((T.dbr||[])[m])||0,xlNum((T.dbrnn||[])[m])||0]);
@@ -4841,7 +4893,12 @@ function xuatBaoCao(r){
     bang('Theo xã','SỐ LIỆU THEO ĐỊA BÀN (XÃ)',['Xã','Tuần tra (đợt)','Tuyên truyền (đợt)','Tập huấn (lớp)','Vụ vi phạm','Gỗ khai thác (M3)','Trồng rừng tập trung (ha)','Trồng rừng PH, ĐD (ha)','DBR ngoại nghiệp (ha)','DBR nội nghiệp (ha)','Chi trả (triệu đ)'],
       r.xa.map(function(x){return [x.ten,x.tt,x.pl,x.th,x.vp,x.kt,x.tr,x.trph||0,x.dbr,x.dbr_nn||0,x.ct]}),[22,12,12,12,11,13,13,13,13,13,13],true);
     bang('Theo đối tượng','TUẦN TRA, TUYÊN TRUYỀN THEO ĐỐI TƯỢNG',['Đối tượng','Tuần tra (đợt)','Số người','Tuyên truyền (đợt)','Số người'],
-      r.dt.map(function(x){return [x.ten,x.tt,x.tt_ng,x.pl,x.pl_ng]}),[30,14,12,16,12],true);
+      bcBangDt(r).map(function(x){var o=x.cls?11:null,n=function(v){v=xlNum(v)||0;return o?{v:v,s:Number.isInteger(v)?12:9}:v};return [o?{v:x.ten,s:11}:x.ten,n(x.tt),n(x.tt_ng),n(x.pl),n(x.pl_ng)]}),[34,14,12,16,12],false);
+    if(T.tt_kl){   /* 31/12/2026: tuần tra, tuyên truyền theo tháng, tách theo nhóm */
+      var mn=[],dong=function(m){var a=[],tt=0,pl=0;['tt','pl'].forEach(function(f){BC_NHOM.forEach(function(n){var v=xlNum(T[f+'_'+n[0]][m])||0;a.push(v)});a.push(xlNum(T[f][m])||0)});return a};
+      for(var m2=0;m2<12;m2++)mn.push([{v:'Tháng '+(m2+1)+(m2+1>=r.ky.tu&&m2+1<=r.ky.den?' *':''),s:3}].concat(dong(m2)));
+      bang('TT-TT theo nhóm','TUẦN TRA, TUYÊN TRUYỀN THEO THÁNG VÀ NHÓM ĐỐI TƯỢNG – NĂM '+T.nam,['Tháng','Tuần tra – Hạt KL','Tuần tra – Chủ rừng','Tuần tra – Cộng đồng, UBND xã','Tuần tra – Tổng','Tuyên truyền – Hạt KL','Tuyên truyền – Chủ rừng','Tuyên truyền – Cộng đồng, UBND xã','Tuyên truyền – Tổng'],mn,[14,12,12,14,11,13,13,15,12],true);
+    }
   }
   bang('Theo cán bộ',r.pham==='hat'?'SỐ LIỆU THEO CÁN BỘ':'SỐ LIỆU CỦA '+String(r.ten||'').toLocaleUpperCase('vi'),['Cán bộ','Địa bàn','Tuần tra','Tuyên truyền','Tập huấn','Vụ VP','Số buổi','Nghỉ (ngày)','Nhiệm vụ','Đã xong','Quá hạn'],
     r.nguoi.map(function(p){return [p.ten,p.dia||'',p.tt,p.pl,p.th,p.vp,p.buoi,p.nghi,p.nvTong,p.nvXong,p.nvTre]}),[24,16,10,11,10,9,10,10,10,10,10],r.pham==='hat');
