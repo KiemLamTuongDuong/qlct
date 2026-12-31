@@ -805,7 +805,7 @@ function khachChonDv(){
   show([el('div',{class:'card'},[el('p',{class:'hello',text:'Nhập số liệu tháng'}),
     el('div',{class:'mut',text:'Chọn đơn vị của bạn (máy này sẽ nhớ cho lần sau):'}),
     el('label',{class:'khchon'},[loai1,el('span',{},[el('b',{text:'UBND xã'}),el('br'),el('span',{class:'mut',text:'Số liệu chung của xã: khai thác, trồng rừng, chi trả BVR, giám sát, chữa cháy, tuần tra, tuyên truyền của xã/cộng đồng…'})])]),o1,
-    el('label',{class:'khchon'},[loai2,el('span',{},[el('b',{text:'Chủ rừng / đơn vị khác'}),el('br'),el('span',{class:'mut',text:'Công ty, Ban quản lý rừng, cộng đồng…: tuần tra, tuyên truyền, trồng rừng phòng hộ/đặc dụng, chi trả BVR, chữa cháy, diễn tập (Công ty: thêm sản xuất cây giống)'})])]),o2,
+    el('label',{class:'khchon'},[loai2,el('span',{},[el('b',{text:'Chủ rừng / đơn vị khác'}),el('br'),el('span',{class:'mut',text:'Công ty, Ban quản lý rừng, cộng đồng…: tuần tra, tuyên truyền, trồng rừng (sản xuất, phòng hộ/đặc dụng), chi trả BVR, chữa cháy, diễn tập (Công ty: thêm sản xuất cây giống)'})])]),o2,
     nut,
     /* 23/12/2026: khách tra cứu văn bản pháp luật (không cần chọn đơn vị) */
     el('button',{class:'s',style:'width:100%;margin-top:10px',text:'⚖️ Tra cứu văn bản pháp luật',onclick:vbHome})])],KHACH_DV?function(){sltRender('nhap')}:null);
@@ -3250,7 +3250,7 @@ function sltForm(body,preset){
   var KD=SLTCFG.khach?KHACH_DV:null,xaDs=KD&&!KD.dt?[KD.xa]:SLTCFG.xaOk;
   var xa=el('select',{},[el('option',{value:'',text:'— Chọn xã —'})].concat(xaDs.map(function(x){return el('option',{value:x,text:x})})));
   xa.value=preset.xa||(xaDs.indexOf(SLTCFG.dia)>=0?SLTCFG.dia:(xaDs.length===1?xaDs[0]:''));
-  var dt=el('select',{},(KD?[el('option',{value:KD.dt,text:KD.dt||'Số liệu chung của xã (UBND xã)'})]:[el('option',{value:'',text:'Số liệu chung của xã'})].concat(SLTCFG.doiTuong.map(function(x){return el('option',{value:x,text:x})}))));
+  var dt=el('select',{},(KD?[el('option',{value:KD.dt,text:KD.dt||'Số liệu chung của xã (UBND xã)'})]:[el('option',{value:'',text:'Số liệu chung của xã (UBND xã, cộng đồng)'})].concat(SLTCFG.doiTuong.map(function(x){return el('option',{value:x,text:x})}))));
   dt.value=preset.dt||(KD?KD.dt:'');if(KD){dt.disabled=true;if(!KD.dt)xa.disabled=true}
   var nguoi=preset.nguoi&&preset.nguoi!==SLTCFG.ten?preset.nguoi:'';
   var banner=el('div',{class:'hint'}),fieldBox=el('div',{}),gc=el('input',{type:'text',placeholder:'Ghi chú (không bắt buộc)'}),msg=el('div',{});
@@ -3259,7 +3259,7 @@ function sltForm(body,preset){
     fieldBox.innerHTML='';CGW=null;CTW=[];
     var laCty=!!dt.value&&(SLTCFG.dtCty||[]).indexOf(dt.value)>=0;
     var nhom=(dt.value?SLTCFG.nhomDt:SLTCFG.nhomXa).filter(function(g){return !g.cty||laCty});
-    if(dt.value)fieldBox.appendChild(el('div',{class:'hint',text:'Chủ rừng, đơn vị ghi phần việc của mình: tuần tra, tuyên truyền, trồng rừng phòng hộ/đặc dụng, chi trả BVR, chữa cháy, diễn tập'+(laCty?', sản xuất cây giống.':'. Mục nào không có thì để trống.')}));
+    if(dt.value)fieldBox.appendChild(el('div',{class:'hint',text:'Chủ rừng, đơn vị ghi phần việc của mình: tuần tra, tuyên truyền, trồng rừng (sản xuất, phòng hộ/đặc dụng), chi trả BVR, chữa cháy, diễn tập'+(laCty?', sản xuất cây giống.':'. Mục nào không có thì để trống.')}));
     nhom.forEach(function(g){
       fieldBox.appendChild(el('div',{class:'gt',text:g.title}));
       if(g.hint)fieldBox.appendChild(el('div',{class:'hint',text:g.hint}));
@@ -3288,6 +3288,7 @@ function sltForm(body,preset){
           fieldBox.appendChild(hangO([{lb:'Lâm sản ngoài gỗ',node:(function(i){i.placeholder='KL / số lượng';return i})(oNhap(f)),w:1.2},{lb:'Loại/loài',node:oNhap(fl),w:1.6},{lb:'Đơn vị tính',node:oNhap(fd),w:1}]));
           return;
         }
+        if(f.k==='tr_loai')xa_();   /* 31/12/2026: sản xuất | phòng hộ, đặc dụng một hàng; loài cây, cây phân tán hàng dưới */
         hang.push({lb:f.label,node:oNhap(f),w:f.t==='text'?1.6:1});
       });
       xa_();
@@ -4062,7 +4063,7 @@ function bcRender(r){
     ['Tập huấn LL khác (lớp)',fmtN(k.th_lop),fmtN(k.th_ng)+' người tham gia'],
     ['Vụ vi phạm xử lý',fmtN(k.vp_vu),'Nộp NSNN '+fmtN(k.vp_tien)+' đ'],
     ['Gỗ khai thác (M3)',fmtN(k.kt_rt+k.kt_cay,1),'RT '+fmtN(k.kt_rt,1)+' · cây PT '+fmtN(k.kt_cay,1)],
-    ['Trồng rừng (ha)',fmtN(k.tr_rung+(k.tr_ph||0),1),'Tập trung '+fmtN(k.tr_rung,1)+' · PH/ĐD '+fmtN(k.tr_ph||0,1)+' · '+fmtN(k.tr_cay)+' cây PT'],
+    ['Trồng rừng (ha)',fmtN(k.tr_rung+(k.tr_ph||0),1),'Sản xuất '+fmtN(k.tr_rung,1)+' · PH/ĐD '+fmtN(k.tr_ph||0,1)+' · '+fmtN(k.tr_cay)+' cây PT'],
     ['Chi trả BVR (triệu đ)',fmtN((k.hg_tien+k.cd_tien)/1e6,1),'Hộ GĐ '+fmtN(k.hg_tien/1e6,1)+' · CĐ '+fmtN(k.cd_tien/1e6,1)],
     ['Rừng bị phá/cháy (m2)',fmtN(k.vp_m2),'Gỗ vi phạm '+fmtN(k.vp_m3,1)+' M3'],
     ['DBR ngoại nghiệp (ha)',fmtN(k.dbr,1),fmtN(k.dbr_lo)+' lô cập nhật'],
@@ -4090,8 +4091,8 @@ function bcRender(r){
     ch.push(chartCard('Gỗ khai thác theo địa bàn (M3)',bcKem(chartH(X('kt'),[{n:'Gỗ khai thác',c:ONE}],1),bcTongDong('Tổng',[['Gỗ khai thác',bcCong(r.xa,'kt'),'M3',1]]))));
     ch.push(chartCard('Khai thác gỗ theo tháng (M3) – năm '+r.thang.nam,bcKem(chartV([r.thang.kt],[{n:'Gỗ khai thác',c:ONE}],1,hl),bcTongDong('Cả năm '+r.thang.nam,[['Gỗ khai thác',bcCong(r.thang.kt),'M3',1]]))));
     // nhóm 3: phát triển rừng, diễn biến rừng
-    ch.push(chartCard('Trồng rừng theo địa bàn (ha)',bcKem(chartH(r.xa.map(function(x){return {l:x.ten,v:[x.tr,x.trph||0]}}),[{n:'Rừng tập trung',c:SER[0]},{n:'Phòng hộ, đặc dụng',c:SER[1]}],1),
-      bcTongDong('Tổng',[['Rừng tập trung',bcCong(r.xa,'tr'),'ha',1],['Phòng hộ, đặc dụng',bcCong(r.xa,'trph'),'ha',1]]))));
+    ch.push(chartCard('Trồng rừng theo địa bàn (ha)',bcKem(chartH(r.xa.map(function(x){return {l:x.ten,v:[x.tr,x.trph||0]}}),[{n:'Rừng sản xuất',c:SER[0]},{n:'Phòng hộ, đặc dụng',c:SER[1]}],1),
+      bcTongDong('Tổng',[['Rừng sản xuất',bcCong(r.xa,'tr'),'ha',1],['Phòng hộ, đặc dụng',bcCong(r.xa,'trph'),'ha',1]]))));
     ch.push(chartCard('Diễn biến rừng theo địa bàn (ha)',bcKem(chartH(r.xa.map(function(x){return {l:x.ten,v:[x.dbr,x.dbr_nn||0]}}),[{n:'Ngoại nghiệp',c:SER[0]},{n:'Nội nghiệp',c:SER[1]}],1),
       bcTongDong('Tổng',[['Ngoại nghiệp',bcCong(r.xa,'dbr'),'ha',1],['Nội nghiệp',bcCong(r.xa,'dbr_nn'),'ha',1]]))));
     // nhóm 4: chi trả, nhiệm vụ
@@ -4881,7 +4882,7 @@ function xuatBaoCao(r){
   var C=[['Tuần tra','đợt',k.tt_dot],['Tuần tra – lượt người tham gia','lượt',k.tt_ng],['Tuyên truyền pháp luật','đợt',k.pl_dot],['Tuyên truyền – lượt người nghe','lượt',k.pl_ng],
     ['Tập huấn lực lượng khác','lớp',k.th_lop],['Tập huấn – người tham gia','người',k.th_ng],['Vụ vi phạm đã xử lý','vụ',k.vp_vu],['Nộp ngân sách nhà nước','đồng',k.vp_tien],
     ['Rừng bị phá, cháy','m2',k.vp_m2],['Gỗ vi phạm','M3',k.vp_m3],['Gỗ khai thác rừng trồng','M3',k.kt_rt],['Gỗ khai thác cây phân tán','M3',k.kt_cay],
-    ['Trồng rừng tập trung','ha',k.tr_rung],['Trồng rừng phòng hộ, đặc dụng','ha',k.tr_ph||0],['Trồng cây phân tán','cây',k.tr_cay],['Chi trả BVR – hộ gia đình','đồng',k.hg_tien],['Chi trả BVR – cộng đồng','đồng',k.cd_tien],
+    ['Trồng rừng sản xuất','ha',k.tr_rung],['Trồng rừng phòng hộ, đặc dụng','ha',k.tr_ph||0],['Trồng cây phân tán','cây',k.tr_cay],['Chi trả BVR – hộ gia đình','đồng',k.hg_tien],['Chi trả BVR – cộng đồng','đồng',k.cd_tien],
     ['Diễn biến rừng – ngoại nghiệp','ha',k.dbr],['Diễn biến rừng – ngoại nghiệp – số lô','lô',k.dbr_lo],['Diễn biến rừng – nội nghiệp (cập nhật phần mềm)','ha',k.dbr_nn||0],['Diễn biến rừng – nội nghiệp – số lô','lô',k.dbr_nn_lo||0],['Số buổi làm việc','buổi',k.buoi],['Nghỉ','ngày',k.nghi],
     ['Nhiệm vụ có hạn trong kỳ','nhiệm vụ',nv.tong],['– Hoàn thành đúng hạn','nhiệm vụ',nv.ht],['– Hoàn thành chậm','nhiệm vụ',nv.cham],['– Chưa hoàn thành (quá hạn)','nhiệm vụ',nv.chua],['– Đang thực hiện','nhiệm vụ',nv.dang]];
   if(bcCoNhom(r)){   /* 31/12/2026: tách tuần tra, tuyên truyền theo nhóm */
@@ -4895,7 +4896,7 @@ function xuatBaoCao(r){
   bang('Theo tháng','SỐ LIỆU THEO THÁNG NĂM '+T.nam+' – '+ai,['Tháng','Tuần tra (đợt)','Tuyên truyền (đợt)','Tập huấn (lớp)','Vụ vi phạm','Gỗ khai thác (M3)','Trồng rừng (ha)','DBR ngoại nghiệp (ha)','DBR nội nghiệp (ha)'],mo,[14,13,13,13,12,14,13,14,14],true);
   sheets[sheets.length-1].rows.splice(-2,0,[],[{v:'* Tháng nằm trong kỳ báo cáo.',s:5}]);
   if(r.pham==='hat'){
-    bang('Theo xã','SỐ LIỆU THEO ĐỊA BÀN (XÃ)',['Xã','Tuần tra (đợt)','Tuyên truyền (đợt)','Tập huấn (lớp)','Vụ vi phạm','Gỗ khai thác (M3)','Trồng rừng tập trung (ha)','Trồng rừng PH, ĐD (ha)','DBR ngoại nghiệp (ha)','DBR nội nghiệp (ha)','Chi trả (triệu đ)'],
+    bang('Theo xã','SỐ LIỆU THEO ĐỊA BÀN (XÃ)',['Xã','Tuần tra (đợt)','Tuyên truyền (đợt)','Tập huấn (lớp)','Vụ vi phạm','Gỗ khai thác (M3)','Trồng rừng sản xuất (ha)','Trồng rừng PH, ĐD (ha)','DBR ngoại nghiệp (ha)','DBR nội nghiệp (ha)','Chi trả (triệu đ)'],
       r.xa.map(function(x){return [x.ten,x.tt,x.pl,x.th,x.vp,x.kt,x.tr,x.trph||0,x.dbr,x.dbr_nn||0,x.ct]}),[22,12,12,12,11,13,13,13,13,13,13],true);
     bang('Theo đối tượng','TUẦN TRA, TUYÊN TRUYỀN THEO ĐỐI TƯỢNG',['Đối tượng','Tuần tra (đợt)','Số người','Tuyên truyền (đợt)','Số người'],
       bcBangDt(r).map(function(x){var o=x.cls?11:null,n=function(v){v=xlNum(v)||0;return o?{v:v,s:Number.isInteger(v)?12:9}:v};return [o?{v:x.ten,s:11}:x.ten,n(x.tt),n(x.tt_ng),n(x.pl),n(x.pl_ng)]}),[34,14,12,16,12],false);

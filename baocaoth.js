@@ -257,7 +257,7 @@ function nqMuc(ky,s,ch){
   if(S.dbr.nn_lo||S.dbr.nn)l4.push('- Cập nhật kết quả theo dõi diễn biến rừng lên phần mềm (nội nghiệp): '+bcSo(S.dbr.nn_lo)+' lô, diện tích '+bcSo(S.dbr.nn,4)+' ha.');
   if(S.kn_dt)l4.push('- Rà soát, thực hiện khoanh nuôi xúc tiến tái sinh tự nhiên: '+bcSo(S.kn_dt,4)+' ha.');
   if(S.cm_dt)l4.push('- Kiểm tra, giám sát chuyển mục đích sử dụng rừng: '+bcSo(S.cm_dt,4)+' ha.');
-  if(S.tr.rung||S.tr.ph)l4.push('- Trồng rừng tập trung: '+bcSo(S.tr.rung+S.tr.ph,2)+' ha'+(S.tr.ph?' (trong đó rừng phòng hộ, đặc dụng '+bcSo(S.tr.ph,2)+' ha)':'')+(S.tr.cay?'; trồng cây phân tán '+bcSo(S.tr.cay,0)+' cây':'')+'.');
+  if(S.tr.rung||S.tr.ph)l4.push('- Trồng rừng tập trung: '+bcSo(S.tr.rung+S.tr.ph,2)+' ha'+(S.tr.ph?' (rừng sản xuất '+bcSo(S.tr.rung,2)+' ha, phòng hộ, đặc dụng '+bcSo(S.tr.ph,2)+' ha)':'')+(S.tr.cay?'; trồng cây phân tán '+bcSo(S.tr.cay,0)+' cây':'')+'.');
   if(S.kt.rt||S.kt.cay)l4.push('- Khai thác gỗ rừng trồng: '+bcSo(S.kt.rt+S.kt.cay,2)+' m3.');
   (S.ctCt||[]).forEach(function(c){
     var x=[];if(c.hg_tien)x.push('hộ gia đình '+bcTien(c.hg_tien));if(c.cd_tien)x.push('cộng đồng '+bcTien(c.cd_tien));
@@ -555,7 +555,7 @@ function bctTao(r){
   if(!l.length)l.push('Trong tháng không phát hiện diễn biến rừng.');
   T_('db','3.1. Công tác theo dõi DBR.',l.join('\n'));
   l=[];
-  if(sltCua('tr_rung')||sltCua('tr_ph'))l.push('- Trồng rừng tập trung: '+bcSo(sltCua('tr_rung')+sltCua('tr_ph'),2)+' ha.');
+  if(sltCua('tr_rung')||sltCua('tr_ph'))l.push('- Trồng rừng tập trung: '+bcSo(sltCua('tr_rung')+sltCua('tr_ph'),2)+' ha'+(sltCua('tr_ph')?' (rừng sản xuất '+bcSo(sltCua('tr_rung'),2)+' ha, phòng hộ, đặc dụng '+bcSo(sltCua('tr_ph'),2)+' ha)':'')+'.');
   if(sltCua('tr_cay'))l.push('- Trồng cây phân tán: '+bcSo(sltCua('tr_cay'),0)+' cây.');
   if(sltCua('kt_rt')||sltCua('kt_cay'))l.push('- Khai thác gỗ rừng trồng: '+bcSo(sltCua('kt_rt')+sltCua('kt_cay'),2)+' m3.');
   if(sltCua('kt_ls'))l.push('- Khai thác lâm sản ngoài gỗ: '+bcSo(sltCua('kt_ls'),2)+'.');
