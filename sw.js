@@ -2,10 +2,11 @@
    1) Lưu sẵn giao diện để ứng dụng mở ngay, kể cả khi mạng yếu. Dữ liệu (script.google.com) không đi qua đây.
    2) Nhận thông báo đẩy (Firebase Cloud Messaging) khi ứng dụng đang đóng, chạm vào thì mở đúng màn hình.
    Tự cập nhật: sửa index.html/config.js trên GitHub là đủ, app tự phát hiện. Chỉ đổi PHIEN_BAN khi thêm/bớt file trong FILES. */
-const PHIEN_BAN = 'qlct-v17';   // 16/12/2026: bỏ bando.js (bỏ chức năng bản đồ)
+const PHIEN_BAN = 'qlct-v18';   // 01/01/2027: khôi phục bando.js (bản đồ chỉ xem)
 const BO_VAN_BAN = 'qlct-vanban'; // văn bản pháp luật (thư mục vanban/) – giữ qua các lần cập nhật ứng dụng
+const BO_BAN_DO = 'qlct-bando';   // bản đồ nền (thư mục bando/) – giữ qua các lần cập nhật ứng dụng
 const FILES = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
-  'mau/bb_kiem_tra.docx', 'mau/bb_tiep_nhan.docx', 'mau/phu_luc.xlsx', 'mau/bb_hop_dan.docx', 'mau/bc_nq_cb.docx', 'mau/bc_chuyen_mon.docx', 'mau/bc_thang_kldb.docx', 'vanban.js', 'baocaoth.js'];   // mẫu biên bản, phụ lục: dùng được khi không có mạng
+  'mau/bb_kiem_tra.docx', 'mau/bb_tiep_nhan.docx', 'mau/phu_luc.xlsx', 'mau/bb_hop_dan.docx', 'mau/bc_nq_cb.docx', 'mau/bc_chuyen_mon.docx', 'mau/bc_thang_kldb.docx', 'vanban.js', 'baocaoth.js', 'bando.js'];   // mẫu biên bản, phụ lục: dùng được khi không có mạng
 
 // ---- thông báo đẩy: đọc cấu hình Firebase trong config.js (file đó ghi window.CAU_HINH) ----
 self.window = self;
@@ -45,7 +46,7 @@ self.addEventListener('install', function (e) {
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
-    const cu = ks.filter(function (k) { return k !== PHIEN_BAN && k !== BO_VAN_BAN; });   // bộ nhớ bản đồ cũ 'qlct-bando' cũng bị xóa (giải phóng dung lượng máy)
+    const cu = ks.filter(function (k) { return k !== PHIEN_BAN && k !== BO_VAN_BAN && k !== BO_BAN_DO; });
     return Promise.all(cu.map(function (k) { return caches.delete(k); })).then(function () { return cu.length; });
   }).then(function (n) {
     return self.clients.claim().then(function () { if (n) return baoCapNhat(); });   // thay bản cũ → app tự tải lại
@@ -64,6 +65,7 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   if (url.searchParams.has('kt')) return;   // app tự kiểm tra bản mới: đi thẳng lên GitHub
   if (url.pathname.indexOf('/vanban/') >= 0) { e.respondWith(banDo(req, url, BO_VAN_BAN)); return; }
+  if (url.pathname.indexOf('/bando/') >= 0) { e.respondWith(banDo(req, url, BO_BAN_DO)); return; }
   const key = url.pathname === new URL(self.registration.scope).pathname ? './' : req;
   const cacheP = caches.open(PHIEN_BAN);
   const hitP = cacheP.then(function (c) { return c.match(key, { ignoreSearch: true }); });
@@ -85,7 +87,7 @@ self.addEventListener('fetch', function (e) {
   }));
 });
 
-/* Văn bản pháp luật: ds.json lấy mạng trước (để biết gói mới), các file khác lấy bộ nhớ trước (nặng).
+/* Văn bản pháp luật, bản đồ nền: ds.json lấy mạng trước (để biết gói mới), các file khác lấy bộ nhớ trước (nặng).
    ?moi=... → bắt buộc tải lại từ mạng và lưu đè. Lưu theo địa chỉ không kèm ?moi. */
 function banDo(req, url, bo) {
   const sach = url.origin + url.pathname, moi = url.searchParams.has('moi');

@@ -483,7 +483,7 @@ window.addEventListener('resize',sauCheDoMayTinh);window.addEventListener('orien
 document.addEventListener('DOMContentLoaded',sauCheDoMayTinh);setTimeout(sauCheDoMayTinh,0);
 
 /* ===== CỠ CHỮ (mỗi máy chọn riêng) ===== */
-var BAN_APP='2.8';
+var BAN_APP='2.9';
 /* 30/12/2026: lên phiên bản ứng dụng mới → bỏ cấu hình đã lưu (bản lưu loại 'c': NK_CAUHINH…) để lần mở đầu có ngay ô nhập mới */
 (function(){try{if(localStorage.getItem('qlct_ban_cfg')!==BAN_APP){var a=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('qlct_c:')===0&&/^qlct_c:[^:]*:c:/.test(k))a.push(k)}
   a.forEach(function(k){localStorage.removeItem(k)});localStorage.setItem('qlct_ban_cfg',BAN_APP)}}catch(e){}})();
@@ -865,6 +865,8 @@ var TC_DS=[
   /* 30/12/2026: "Biên bản" → "Tạo hồ sơ" (cây: tạo biên bản, hồ sơ xử lý vi phạm, xác nhận bảng kê lâm sản, phương án khai thác) */
   {ma:'BB',ic:'📋',t:'Tạo hồ sơ',s:'Biên bản, hồ sơ xử lý vi phạm, bảng kê lâm sản, phương án khai thác, tiếp nhận ĐVHD',rieng:1,fn:function(){bbHome()},coThay:function(c,RG){return !!RG.BB}},
   {ma:'VB',ic:'⚖️',t:'Văn bản pháp luật',s:'Luật, nghị định, thông tư – tra cứu nhanh',rieng:1,fn:function(){vbHome()},coThay:function(c,RG){return !!RG.VB}},
+  /* 01/01/2027 (2.9): khôi phục bản đồ – CHỈ XEM (bản đồ nền, tìm điểm/vùng, điểm biến động rừng); không còn biên tập, in sơ đồ */
+  {ma:'BD',ic:'🗺️',t:'Bản đồ',s:'Xem bản đồ nền, tìm điểm / vùng, điểm biến động rừng',rieng:1,fn:function(){bdHome()},coThay:function(c,RG){return !!RG.BD}},
   /* 16/12/2026: gộp "Báo cáo NQ chi bộ" và "Báo cáo quý, năm" thành một ô (cùng là tổng hợp chung của cơ quan) */
   {ma:'NQ',ic:'🏛️',t:'Báo cáo tổng hợp',s:'Báo cáo NQ chi bộ; chuyên môn quý, năm; sổ văn bản đi',rieng:1,fn:function(){bcthMenu()},coThay:function(c,RG){return !!(RG.NQ||RG.BCQ||RG.SVB)}},
   /* "Duyệt người dùng" và "Dọn dữ liệu" nằm trong ⚙️ Quản lý (số yêu cầu chờ duyệt hiện trên ô Quản lý) */
@@ -1875,6 +1877,14 @@ function napMaCn(ten,xong,loi){
     s.onload=function(){xong();if(!cuoi)try{fetch(ten,{cache:'no-cache'}).catch(function(){})}catch(e){}};
     s.onerror=function(){s.remove();if(cuoi)loi();else lan(ten,true)};document.head.appendChild(s)};
   if(navigator.onLine===false)lan(ten,true);else lan(ten+'?kt='+Date.now(),false);
+}
+
+/* Bản đồ (01/01/2027, chỉ xem): mã nằm ở bando.js (nạp khi cần); bản đồ nền ở thư mục bando/ */
+function bdHome(){
+  if(window.BD&&BD.mo)return BD.mo();
+  show([msgCard('Đang mở bản đồ…')],boot);
+  napMaCn('bando.js',function(){if(window.BD&&BD.mo)BD.mo();else show([msgCard('Không mở được chức năng bản đồ.',true,[retry(bdHome)])],boot)},
+    function(){show([msgCard('Không tải được chức năng bản đồ (cần có mạng ở lần mở đầu tiên).',true,[retry(bdHome)])],boot)});
 }
 
 /* Văn bản pháp luật: mã nằm ở vanban.js (nạp khi cần) – tra cứu Luật, Nghị định, Thông tư; dữ liệu ở thư mục vanban/ */
@@ -2903,7 +2913,7 @@ function nvdsMauDocx(){mauDocx(nvdsMau())}
 /* ===================== KIỂM TRA BIẾN ĐỘNG RỪNG (05/12/2026 – BienDong.gs) =====================
    Giao: Nhiệm vụ → Giao việc → Loại "Kiểm tra biến động rừng" → chọn file danh sách điểm → mỗi cán bộ 1 nhiệm vụ.
    Nhận: trong danh sách nhiệm vụ bấm "📍 Danh sách điểm" → chạm điểm → nhập kết quả (giờ kiểm tra lấy theo máy chủ), ảnh.
-   (16/12/2026: đã bỏ chức năng bản đồ.) */
+   (16/12/2026 bỏ bản đồ; 01/01/2027 khôi phục bản đồ chỉ xem – người có quyền Bản đồ xem điểm trên bản đồ nền, chạm điểm để mở.) */
 var BDR_COT=[['tt','TT'],['so','Số hiệu điểm'],['nguoi','Người kiểm tra (*)'],['xa','Xã (*)'],['x','X (VN-2000)'],['y','Y (VN-2000)'],['lat','Vĩ độ'],['lon','Kinh độ'],
   ['tk','Tiểu khu'],['kh','Khoảnh'],['lo','Lô'],['dt','Diện tích (ha)'],['han','Hạn kiểm tra'],['gc','Ghi chú']];
 var BDR_HD=[
@@ -3096,7 +3106,7 @@ function bdrDsView(nv,back){
       el('div',{},[el('span',{class:'chip '+(xong===r.ds.length?'st-ok':'st-doing'),text:xong+'/'+r.ds.length+' điểm đã kiểm tra'}),el('span',{class:'chip',text:'Hạn '+fmtVN(r.nv.han)}),r.nv.xong?el('span',{class:'chip st-ok',text:'Nhiệm vụ đã hoàn thành'}):null]),
       el('div',{class:'mut',text:'Người kiểm tra: '+r.nv.nhan}),
       el('div',{class:'hint',text:'Chạm vào một điểm để nhập kết quả kiểm tra (ngày, giờ lấy tự động khi lưu). Kiểm tra xong hết điểm thì nhiệm vụ tự hoàn thành.'}),
-      null]);
+      (function(){var d0=r.ds.filter(function(d){return !d.xong})[0]||r.ds[0],b=bdrNutBanDo(d0);return b?el('p',{},[b]):null})()]);
     var ds=r.ds.map(function(d){
       return el('div',{class:'item '+(d.xong?'st-ok':'st-bad'),style:'cursor:pointer',onclick:function(){bdrDiemView(d,lai)}},[
         el('div',{class:'top'},[el('div',{class:'hd',text:'Điểm '+d.so+' – '+d.xa}),el('span',{class:'chip '+(d.xong?'st-ok':'st-bad'),text:d.xong?'Đã kiểm tra':'Chưa kiểm tra'})]),
@@ -3135,6 +3145,31 @@ function bdrChiDuong(d){
   if(d.lat!==''&&d.lat!=null){mo(+d.lat,+d.lon);return}
   var w=VN2K.v2w(+d.y,+d.x,104.75);mo(w[0],w[1]);
 }
+/* ---- điểm biến động rừng trên bản đồ (bando.js, 01/01/2027) ----
+   bdrBanDoDiem(xa): mọi điểm (BDR_BANDO) – lãnh đạo/quản trị (tatCa) thấy hết; người khác thấy điểm của mình và điểm thuộc xã của bản đồ nền đang mở.
+   Có mạng: lấy mới (lưu lại cho lúc mất sóng); không có mạng / lỗi: dùng bản đã lưu. */
+var BDR_BD_R=null;
+function bdrBanDoDiem(xa){
+  var k=ckey('v','BDR_BANDO',{}),hit=cget(k);
+  var loc=function(r){if(!r||!r.ok)return [];BDR_BD_R=r;
+    BDRCFG={hienTrang:r.hienTrang||BDRCFG.hienTrang,nguyenNhan:r.nguyenNhan||BDRCFG.nguyenNhan,toiDaAnh:r.toiDaAnh||BDRCFG.toiDaAnh};
+    var kx=bdrXaKhoa(xa);return (r.ds||[]).filter(function(d){return r.tatCa||d.nguoi===r.ten||(!!kx&&bdrXaKhoa(d.xa)===kx)})};
+  var dung=function(){return hit?loc(hit.d):[]};
+  if(navigator.onLine===false)return Promise.resolve(dung());
+  return call('BDR_BANDO',{}).then(function(r){if(r&&r.ok){cset(k,r);return loc(r)}return dung()}).catch(function(){return dung()});
+}
+/* chạm vào điểm trên bản đồ → mở điểm (nhập / xem kết quả) */
+function bdrMoDiem(ma,back){
+  var d=BDR_BD_R&&(BDR_BD_R.ds||[]).filter(function(x){return x.ma===ma})[0];
+  if(!d){alert('Không tìm thấy điểm '+ma+'.');return}
+  bdrDiemView(d,back||boot);
+}
+/* nút mở bản đồ tại điểm (người có quyền Bản đồ) */
+function bdrNutBanDo(d){
+  if(!(ME&&ME.rieng&&ME.rieng.BD)||!d)return null;
+  if((d.x===''||d.x==null)&&(d.lat===''||d.lat==null))return null;
+  return el('button',{class:'s',text:'🗺️ Xem trên bản đồ',onclick:function(){window.BDR_TAM=d;bdHome()}});
+}
 /* ---- một điểm: thông tin, kết quả, nhập/sửa kết quả, ảnh ---- */
 function bdrDiemView(d,back,sua){
   var nodes=[],cfg=BDRCFG;
@@ -3146,7 +3181,7 @@ function bdrDiemView(d,back,sua){
     el('div',{class:'mut',text:'Tọa độ: '+bdrToaDoChu(d)}),
     d.dt!==''&&d.dt!=null?el('div',{class:'mut',text:'Diện tích nghi biến động: '+String(d.dt).replace('.',',')+' ha'}):null,
     d.tt?el('div',{class:'mut',text:'Thông tin khi giao: '+d.tt}):null,
-    el('p',{},[el('button',{class:'s',text:'🧭 Chỉ đường (Google Maps)',onclick:function(){bdrChiDuong(d)}})])]));
+    el('p',{style:'display:flex;gap:8px;flex-wrap:wrap'},[el('button',{class:'s',text:'🧭 Chỉ đường (Google Maps)',onclick:function(){bdrChiDuong(d)}}),bdrNutBanDo(d)])]));
   if(d.xong&&!sua){
     var luoi=el('div',{class:'anhluoi'});
     nodes.push(el('div',{class:'card'},[el('div',{class:'gt',text:'Kết quả kiểm tra'}),
