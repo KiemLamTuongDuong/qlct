@@ -10,7 +10,7 @@
 (function(){
 'use strict';
 var BD=window.BD={};
-BD.PHIEN='01/01/2027 (b) – chỉ xem';   // hiện ở cuối màn bản đồ – để biết điện thoại đã nhận bản
+BD.PHIEN='01/01/2027 (c) – chỉ xem';   // hiện ở cuối màn bản đồ – để biết điện thoại đã nhận bản
 
 /* ---------- 1. TỌA ĐỘ: WGS84 ↔ VN-2000 (TM múi 3°, k0 = 0,9999, 7 tham số theo QĐ 05/2007/QĐ-BTNMT) ---------- */
 var A=6378137,F=1/298.257223563,E2=F*(2-F),EP2=E2/(1-E2),K0=0.9999,FE=500000;
@@ -653,7 +653,7 @@ function timTai(x,y,X,Y,k){var tot=null,dm=24*k;
 var CSS_DA=false;
 function css(){if(CSS_DA)return;CSS_DA=true;var s=document.createElement('style');s.textContent=
   'main.bd{max-width:none;padding:0}.bdbar{display:flex;gap:6px;padding:8px;flex-wrap:wrap;align-items:center;background:#fff;border-bottom:1px solid var(--line)}'+
-  '.bdbar select{flex:1;min-width:150px;padding:8px}.bdbar select.bdloai{min-width:140px}.bdbar button{padding:8px 10px}.bdcv{display:block;width:100%;touch-action:none;background:#eef2ef}'+
+  '.bdbar select{flex:1;min-width:150px;padding:8px}.bdbar select.bdloai{min-width:140px}.bdbar button{padding:8px 10px}.bdcv{display:block;width:calc(100% - 36px);margin:6px auto;touch-action:none;background:#eef2ef;border:1px solid var(--line);border-radius:6px}'+
   '.bdinfo{background:#fff;border-top:1px solid var(--line);padding:6px 10px;font-size:15px;line-height:1.35}.bdinfo b{color:var(--g)}.bdinfo .mut{font-size:13px}'+
   '.bdlo{margin:6px 0;border:1px solid #e0b400;background:#fffbe6;border-radius:8px;padding:6px 8px}.bdlot{font-weight:600;margin-bottom:2px}'+
   '.bdlo table,.bdtt{border-collapse:collapse;width:100%;font-size:14px}.bdlo td,.bdtt td{padding:2px 4px;border-top:1px solid #f0e2a8;vertical-align:top}.bdlo td:first-child,.bdtt td:first-child{color:var(--mut);width:42%}'+
@@ -719,8 +719,12 @@ function manXem(){
   var V=S.xem;
   var dprNow=Math.min(window.devicePixelRatio||1,2.5);
   /* khung bản đồ cao khoảng 55% màn hình (máy tính 75%) trừ 1 cm để còn chỗ vuốt trang xuống danh sách; tính theo cỡ chữ (zoom) đang dùng */
-  var coKhung=function(){var z=heZoom(cv),r=cv.getBoundingClientRect(),vh=window.innerHeight,hp=Math.max(220,Math.round(vh*(window.innerWidth>=980?0.75:0.55))-38);
-    cv.style.height=Math.round(hp/z)+'px';cv.width=Math.round(r.width*dprNow);cv.height=Math.round(hp*dprNow)};
+  /* 01/01/2027 (c): khung nhỏ hơn màn hình – chừa 18px mỗi bên và phần dưới để vuốt trang lên (kéo giữa khung là kéo bản đồ).
+     Đo lại chiều cao thật sau khi đặt (cỡ chữ A+/A++ dùng CSS zoom – một số bản Chrome tính khác) rồi chỉnh cho đúng. */
+  var coKhung=function(){var z=heZoom(cv),vh=window.innerHeight,hp=Math.max(200,Math.round(vh*(window.innerWidth>=980?0.72:0.5))-40);
+    cv.style.height=Math.round(hp/z)+'px';
+    var rh=cv.getBoundingClientRect().height;if(rh>0&&Math.abs(rh-hp)>2)cv.style.height=Math.round(hp/z*hp/rh)+'px';
+    var r=cv.getBoundingClientRect();cv.width=Math.round(r.width*dprNow);cv.height=Math.round(r.height*dprNow)};
   coKhung();
   var denHop=function(b,he){if(!b)return;var w=Math.max(60,b[2]-b[0]),h=Math.max(60,b[3]-b[1]);
     V={cx:(b[0]+b[2])/2,cy:(b[1]+b[3])/2,s:Math.min(50,Math.min(cv.width/w,cv.height/h)*(he||0.85))}};
