@@ -10,7 +10,7 @@
 (function(){
 'use strict';
 var BD=window.BD={};
-BD.PHIEN='01/01/2027 (a) – chỉ xem';   // hiện ở cuối màn bản đồ – để biết điện thoại đã nhận bản
+BD.PHIEN='01/01/2027 (b) – chỉ xem';   // hiện ở cuối màn bản đồ – để biết điện thoại đã nhận bản
 
 /* ---------- 1. TỌA ĐỘ: WGS84 ↔ VN-2000 (TM múi 3°, k0 = 0,9999, 7 tham số theo QĐ 05/2007/QĐ-BTNMT) ---------- */
 var A=6378137,F=1/298.257223563,E2=F*(2-F),EP2=E2/(1-E2),K0=0.9999,FE=500000;
@@ -161,23 +161,23 @@ function veBanDo(ctx,vp,o){
 function vongTron(ctx,x,y,r,mauVien,lw,chu,co,mauChu){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.strokeStyle=mauVien;ctx.lineWidth=lw;ctx.stroke();
   ctx.fillStyle=mauChu||mauVien;ctx.font=co+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(chu,x,y+co*0.05)}
 function veNhanNen(ctx,X,Y,mm,N,bt,vp){
-  var ox=GOI.ox,oy=GOI.oy,trong=function(x,y){return x>vp.x-50&&x<vp.x+vp.w+50&&y>vp.y-50&&y<vp.y+vp.h+50};
+  var f=bt.f||1,mf=mm*f,ox=GOI.ox,oy=GOI.oy,trong=function(x,y){return x>vp.x-50&&x<vp.x+vp.w+50&&y>vp.y-50&&y<vp.y+vp.h+50};
   if(bt.nhanLo&&N<=25000){
     ctx.textAlign='center';ctx.fillStyle='#000';
-    GOI.lo.forEach(function(l){var b=l.bb,w=(b[2]-b[0])*1000/N,h=(b[3]-b[1])*1000/N;if(w<9||h<6)return;   // lô quá nhỏ trên giấy
-      var p=diemNhan(l);if(p[2]*1000/N<9)return;var x=X(p[0]+ox),y=Y(p[1]+oy);if(!trong(x,y))return;
-      var tt=l.tt,t1=(tt[2]||'')+(tt[3]?' - '+tt[3]:''),t2=tt[4]!=null?soVN(tt[4],2)+' ha':'',co=1.9*mm;
+    GOI.lo.forEach(function(l){var b=l.bb,w=(b[2]-b[0])*1000/N,h=(b[3]-b[1])*1000/N;if(w<9*f||h<6*f)return;   // lô quá nhỏ trên giấy
+      var p=diemNhan(l);if(p[2]*1000/N<9*f)return;var x=X(p[0]+ox),y=Y(p[1]+oy);if(!trong(x,y))return;
+      var tt=l.tt,t1=(tt[2]||'')+(tt[3]?' - '+tt[3]:''),t2=tt[4]!=null?soVN(tt[4],2)+' ha':'',co=1.9*mf;
       ctx.font=co+'px '+FONT;var w1=Math.max(ctx.measureText(t1).width,ctx.measureText(t2).width);
-      ctx.textBaseline='bottom';ctx.fillText(t1,x,y-0.25*mm);ctx.textBaseline='top';ctx.fillText(t2,x,y+0.25*mm);
+      ctx.textBaseline='bottom';ctx.fillText(t1,x,y-0.25*mf);ctx.textBaseline='top';ctx.fillText(t2,x,y+0.25*mf);
       ctx.strokeStyle='#000';ctx.lineWidth=0.12*mm;ctx.beginPath();ctx.moveTo(x-w1/2,y);ctx.lineTo(x+w1/2,y);ctx.stroke()});
   }
   if(GOI.g.soHieu)return;   // gói có lớp chữ số hiệu riêng (vẽ trong veChuNen)
-  if(bt.nhanKh&&N<=60000)GOI.kh.forEach(function(k){var x=X(k.x+ox),y=Y(k.y+oy);if(trong(x,y))vongTron(ctx,x,y,2.6*mm,'#000',0.2*mm,k.t,2.8*mm)});
-  if(bt.nhanTk)GOI.tk.forEach(function(k){var x=X(k.x+ox),y=Y(k.y+oy);if(trong(x,y))vongTron(ctx,x,y,4.4*mm,'#1428d0',0.3*mm,k.t,3.6*mm)});
+  if(bt.nhanKh&&N<=60000)GOI.kh.forEach(function(k){var x=X(k.x+ox),y=Y(k.y+oy);if(trong(x,y))vongTron(ctx,x,y,2.6*mf,'#000',0.2*mm,k.t,2.8*mf)});
+  if(bt.nhanTk)GOI.tk.forEach(function(k){var x=X(k.x+ox),y=Y(k.y+oy);if(trong(x,y))vongTron(ctx,x,y,4.4*mf,'#1428d0',0.3*mm,k.t,3.6*mf)});
 }
 /* lớp chữ của bản đồ nền (tên sông suối, núi, độ cao đồng mức, số hiệu tiểu khu/khoảnh, tên xã…) – cỡ chữ theo mm trên giấy như nhãn QGIS */
 function veChuNen(ctx,X,Y,mm,N,bt,vp){
-  var ox=GOI.ox,oy=GOI.oy,m=60;
+  var ox=GOI.ox,oy=GOI.oy,m=60;mm=mm*(bt.f||1);   // cỡ chữ theo hệ số phóng (bt.f)
   GOI.lop.forEach(function(L){(L.chu||[]).forEach(function(c){
     var k=c.k,nh=k.nhom;
     if(nh==='tk'){if(!bt.nhanTk)return}
@@ -730,7 +730,9 @@ function manXem(){
   var X=function(e){return cv.width/2+(e-V.cx)*V.s},Y=function(n){return cv.height/2-(n-V.cy)*V.s};
   var ve=function(nhanh){var ctx=cv.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
     var lc=S.xemLo?(cham?loTai(cham.e,cham.n):GPS.e?loTai(GPS.e,GPS.n):null):null;
-    veBanDo(ctx,{x:0,y:0,w:cv.width,h:cv.height,cx:V.cx,cy:V.cy,s:V.s},{mm:3.2*dprNow,dpr:dprNow,gps:1,cham:cham,sang:lc,nhanh:nhanh,bt:BT_XEM,
+    /* chữ bản đồ nền to dần khi phóng to (hệ số 1,2 – 3,2 theo số px màn hình / mét) */
+    var bt=Object.assign({},BT_XEM,{f:Math.max(1.2,Math.min(3.2,V.s/dprNow*1.6))});
+    veBanDo(ctx,{x:0,y:0,w:cv.width,h:cv.height,cx:V.cx,cy:V.cy,s:V.s},{mm:3.2*dprNow,dpr:dprNow,gps:1,cham:cham,sang:lc,nhanh:nhanh,bt:bt,
       tim:function(c,X2,Y2){veTim(c,X2,Y2,dprNow,S.chon)}});
     veDiemBdr(ctx,dprNow);
     veThuocManHinh(ctx,cv,V.s,dprNow);
