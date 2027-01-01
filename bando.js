@@ -10,7 +10,14 @@
 (function(){
 'use strict';
 var BD=window.BD={};
-BD.PHIEN='01/01/2027 (c) – chỉ xem';   // hiện ở cuối màn bản đồ – để biết điện thoại đã nhận bản
+BD.PHIEN='01/01/2027 (d) – chỉ xem';   // hiện ở cuối màn bản đồ – để biết điện thoại đã nhận bản
+/* ===== CĂN CHỈNH NHANH (người dùng tự sửa được, rồi tải lại bando.js lên GitHub) =====
+   KHUNG_DT  : chiều cao khung bản đồ trên điện thoại = tỷ lệ chiều cao màn hình (0.5 = một nửa)
+   KHUNG_MT  : như trên, cho máy tính (màn rộng ≥ 980px)
+   KHUNG_TRU : trừ thêm bao nhiêu px (1 mm ≈ 3,8 px; 10 mm ≈ 38 px)
+   KHUNG_MEP : khoảng chừa mỗi bên trái/phải để vuốt trang (px)
+   CO_DIEM   : hệ số cỡ ghim điểm đã tìm và điểm biến động rừng (1 = cỡ cũ, 2 = gấp đôi) */
+var KHUNG_DT=0.5, KHUNG_MT=0.72, KHUNG_TRU=78, KHUNG_MEP=18, CO_DIEM=2;
 
 /* ---------- 1. TỌA ĐỘ: WGS84 ↔ VN-2000 (TM múi 3°, k0 = 0,9999, 7 tham số theo QĐ 05/2007/QĐ-BTNMT) ---------- */
 var A=6378137,F=1/298.257223563,E2=F*(2-F),EP2=E2/(1-E2),K0=0.9999,FE=500000;
@@ -634,18 +641,18 @@ function veTim(ctx,X,Y,k,chon){
       ctx.fillStyle=hex2rgba(m,sang?0.3:0.18);ctx.fill('evenodd');ctx.strokeStyle='#fff';ctx.lineWidth=5*k;ctx.stroke();ctx.strokeStyle=m;ctx.lineWidth=2.5*k;ctx.stroke()})}
     else if(T.loai==='duong'){T.ds.forEach(function(a){ctx.beginPath();for(var i=0;i<a.length;i+=2)ctx[i?'lineTo':'moveTo'](X(a[i]),Y(a[i+1]));
       ctx.strokeStyle='#fff';ctx.lineWidth=5*k;ctx.stroke();ctx.strokeStyle=m;ctx.lineWidth=2.5*k;ctx.stroke()})}
-    else T.ds.forEach(function(p){var x=X(p[0]),y=Y(p[1]),r=7*k;
+    else T.ds.forEach(function(p){var x=X(p[0]),y=Y(p[1]),r=7*k*CO_DIEM;
       ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y-r*2.2,r,Math.PI*0.75,Math.PI*2.25);ctx.closePath();ctx.fillStyle=m;ctx.fill();ctx.lineWidth=2*k;ctx.strokeStyle='#fff';ctx.stroke();
       ctx.beginPath();ctx.arc(x,y-r*2.2,r*0.38,0,7);ctx.fillStyle='#fff';ctx.fill()});
     /* tên: điểm – cạnh điểm (khi ít điểm); vùng, đường – giữa khung bao */
     var b=hopTim([T]);if(!b)return;ctx.font='bold '+(12*k)+'px Arial';ctx.textBaseline='middle';ctx.lineWidth=3*k;ctx.strokeStyle='#fff';ctx.fillStyle=sang?'#005b85':(T.loai==='diem'?'#5e1470':'#b34700');
-    if(T.loai==='diem'){if(T.ds.length===1){ctx.textAlign='left';var px=X(T.ds[0][0])+9*k,py=Y(T.ds[0][1])-15*k;ctx.strokeText(T.ten,px,py);ctx.fillText(T.ten,px,py)}}
+    if(T.loai==='diem'){if(T.ds.length===1){ctx.textAlign='left';var px=X(T.ds[0][0])+(2+7*CO_DIEM)*k,py=Y(T.ds[0][1])-15*k*CO_DIEM;ctx.strokeText(T.ten,px,py);ctx.fillText(T.ten,px,py)}}
     else{ctx.textAlign='center';var cx=X((b[0]+b[2])/2),cy=Y((b[1]+b[3])/2);ctx.strokeText(T.ten,cx,cy);ctx.fillText(T.ten,cx,cy)}
   })}
 /* kết quả gần chỗ chạm (px canvas) */
-function timTai(x,y,X,Y,k){var tot=null,dm=24*k;
+function timTai(x,y,X,Y,k){var tot=null,dm=Math.max(24,12*CO_DIEM+10)*k;
   S.tim.forEach(function(T){if(T.hien===false)return;
-    if(T.loai==='diem')T.ds.forEach(function(p){var d=Math.hypot(X(p[0])-x,Y(p[1])-15*k-y);if(d<dm){dm=d;tot=T}});
+    if(T.loai==='diem')T.ds.forEach(function(p){var d=Math.hypot(X(p[0])-x,Y(p[1])-15*k*CO_DIEM-y);if(d<dm){dm=d;tot=T}});
     else if(T.loai==='vung'&&!tot){var e=null;T.ds.forEach(function(pg){if(e)return;var a=pg[0],pts=[];for(var i=0;i<a.length;i+=2)pts.push(X(a[i]),Y(a[i+1]));if(trongVong(x,y,[pts]))e=T});if(e)tot=e}});
   return tot}
 
@@ -653,7 +660,7 @@ function timTai(x,y,X,Y,k){var tot=null,dm=24*k;
 var CSS_DA=false;
 function css(){if(CSS_DA)return;CSS_DA=true;var s=document.createElement('style');s.textContent=
   'main.bd{max-width:none;padding:0}.bdbar{display:flex;gap:6px;padding:8px;flex-wrap:wrap;align-items:center;background:#fff;border-bottom:1px solid var(--line)}'+
-  '.bdbar select{flex:1;min-width:150px;padding:8px}.bdbar select.bdloai{min-width:140px}.bdbar button{padding:8px 10px}.bdcv{display:block;width:calc(100% - 36px);margin:6px auto;touch-action:none;background:#eef2ef;border:1px solid var(--line);border-radius:6px}'+
+  '.bdbar select{flex:1;min-width:150px;padding:8px}.bdbar select.bdloai{min-width:140px}.bdbar button{padding:8px 10px}.bdcv{display:block;width:calc(100% - '+(2*KHUNG_MEP)+'px);margin:6px auto;touch-action:none;background:#eef2ef;border:1px solid var(--line);border-radius:6px}'+
   '.bdinfo{background:#fff;border-top:1px solid var(--line);padding:6px 10px;font-size:15px;line-height:1.35}.bdinfo b{color:var(--g)}.bdinfo .mut{font-size:13px}'+
   '.bdlo{margin:6px 0;border:1px solid #e0b400;background:#fffbe6;border-radius:8px;padding:6px 8px}.bdlot{font-weight:600;margin-bottom:2px}'+
   '.bdlo table,.bdtt{border-collapse:collapse;width:100%;font-size:14px}.bdlo td,.bdtt td{padding:2px 4px;border-top:1px solid #f0e2a8;vertical-align:top}.bdlo td:first-child,.bdtt td:first-child{color:var(--mut);width:42%}'+
@@ -721,7 +728,7 @@ function manXem(){
   /* khung bản đồ cao khoảng 55% màn hình (máy tính 75%) trừ 1 cm để còn chỗ vuốt trang xuống danh sách; tính theo cỡ chữ (zoom) đang dùng */
   /* 01/01/2027 (c): khung nhỏ hơn màn hình – chừa 18px mỗi bên và phần dưới để vuốt trang lên (kéo giữa khung là kéo bản đồ).
      Đo lại chiều cao thật sau khi đặt (cỡ chữ A+/A++ dùng CSS zoom – một số bản Chrome tính khác) rồi chỉnh cho đúng. */
-  var coKhung=function(){var z=heZoom(cv),vh=window.innerHeight,hp=Math.max(200,Math.round(vh*(window.innerWidth>=980?0.72:0.5))-40);
+  var coKhung=function(){var z=heZoom(cv),vh=window.innerHeight,hp=Math.max(180,Math.round(vh*(window.innerWidth>=980?KHUNG_MT:KHUNG_DT))-KHUNG_TRU);
     cv.style.height=Math.round(hp/z)+'px';
     var rh=cv.getBoundingClientRect().height;if(rh>0&&Math.abs(rh-hp)>2)cv.style.height=Math.round(hp/z*hp/rh)+'px';
     var r=cv.getBoundingClientRect();cv.width=Math.round(r.width*dprNow);cv.height=Math.round(r.height*dprNow)};
@@ -803,9 +810,9 @@ function manXem(){
     else if(d.lat!==''&&d.lon!==''&&d.lat!=null)p=w2v(+d.lat,+d.lon,ktt());
     return p?{e:p[0],n:p[1],d:d}:null}
   function veDiemBdr(ctx,k){(BDRD||[]).forEach(function(p){var x=X(p.e),y=Y(p.n);if(x<-30||y<-30||x>cv.width+30||y>cv.height+30)return;
-    ctx.beginPath();ctx.arc(x,y,8*k,0,7);ctx.fillStyle=p.d.xong?'#1a9e3a':'#e00000';ctx.fill();ctx.lineWidth=2.5*k;ctx.strokeStyle='#fff';ctx.stroke();
-    ctx.font='bold '+(12*k)+'px Arial';ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=3*k;ctx.strokeText(p.d.so,x+10*k,y);ctx.fillStyle=p.d.xong?'#0e6b25':'#a00000';ctx.fillText(p.d.so,x+10*k,y)})}
-  function diemBdrTai(x,y){var tot=null,dm=22*dprNow;(BDRD||[]).forEach(function(p){var dd=Math.hypot(X(p.e)-x,Y(p.n)-y);if(dd<dm){dm=dd;tot=p}});return tot}
+    ctx.beginPath();ctx.arc(x,y,8*k*CO_DIEM,0,7);ctx.fillStyle=p.d.xong?'#1a9e3a':'#e00000';ctx.fill();ctx.lineWidth=2.5*k;ctx.strokeStyle='#fff';ctx.stroke();
+    var cs=(12+2*CO_DIEM)*k,dx=(8*CO_DIEM+3)*k;ctx.font='bold '+cs+'px Arial';ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=3*k;ctx.strokeText(p.d.so,x+dx,y);ctx.fillStyle=p.d.xong?'#0e6b25':'#a00000';ctx.fillText(p.d.so,x+dx,y)})}
+  function diemBdrTai(x,y){var tot=null,dm=Math.max(22,8*CO_DIEM+12)*dprNow;(BDRD||[]).forEach(function(p){var dd=Math.hypot(X(p.e)-x,Y(p.n)-y);if(dd<dm){dm=dd;tot=p}});return tot}
   BD._bdr=function(){return BDRD};
   BD._xem=function(){return {V:V,cv:cv,X:X,Y:Y,cham:cham}};
   if(typeof window.bdrBanDoDiem==='function'){
