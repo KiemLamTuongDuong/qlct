@@ -552,6 +552,7 @@ function bangDiem(rows,tenFile){
   for(var r=dau+1;r<rows.length;r++){var row=rows[r]||[];if(!row.some(function(x){return String(x==null?'':x).trim()!==''}))continue;
     if(row.some(function(x){return /^(vi du|vd)\b/.test(kCot(x))}))continue;   // dòng "Ví dụ" của mẫu
     var td=null,ten='';
+    if(dau>=0&&['x','y','lat','lon'].every(function(k){return c[k]===undefined||String(row[c[k]]==null?'':row[c[k]]).trim()===''}))continue;   // dòng chưa ghi tọa độ (chỉ có TT, tên)
     if(dau>=0){var a=c.x!==undefined?soDoc(row[c.x]):NaN,b=c.y!==undefined?soDoc(row[c.y]):NaN;
       td=(!isNaN(a)&&!isNaN(b))?capToaDo(a,b):null;
       if(!td&&c.lat!==undefined){var la=row[c.lat],lo=row[c.lon];la=isNaN(soDoc(la))?doDms(la):soDoc(la);lo=isNaN(soDoc(lo))?doDms(lo):soDoc(lo);td=capToaDo(la,lo)}
@@ -561,11 +562,11 @@ function bangDiem(rows,tenFile){
       if(!td){loi.push(r+1);continue}var t1=row.filter(function(v){return typeof v==='string'&&isNaN(soDoc(v))&&v.trim()})[0];ten=t1?t1.trim():''}
     var tt={};if(dau>=0)(rows[dau]||[]).forEach(function(h,j){var v=row[j];if(h!==''&&h!=null&&v!==''&&v!=null)tt[String(h).trim()]=String(v)});
     pts.push({ten:ten||('Điểm '+(pts.length+1)),e:Math.round(td.e*10)/10,n:Math.round(td.n*10)/10,vung:dau>=0&&c.vung!==undefined?String(row[c.vung]==null?'':row[c.vung]).trim():'',tt:tt,dong:r+1})}
-  if(!pts.length)throw new Error('Không tìm thấy tọa độ trong '+tenFile+'. Bảng cần có cột X, Y (VN-2000) hoặc Vĩ độ, Kinh độ.'+(loi.length?' (Các dòng '+loi.slice(0,8).join(', ')+(loi.length>8?'…':'')+' có tọa độ sai.)':''));
+  if(!pts.length)throw new Error('Không tìm thấy tọa độ trong '+tenFile+'. Bảng cần có cột X, Y (VN-2000) hoặc Vĩ độ, Kinh độ; dòng có chữ "Ví dụ" được bỏ qua.'+(loi.length?' (Các dòng '+loi.slice(0,8).join(', ')+(loi.length>8?'…':'')+' có tọa độ sai.)':''));
   var out=[],nhom={},thuTu=[];
   pts.forEach(function(p){if(p.vung){if(!nhom[p.vung]){nhom[p.vung]=[];thuTu.push(p.vung)}nhom[p.vung].push(p)}else out.push({ten:p.ten,loai:'diem',ds:[[p.e,p.n]],tt:p.tt})});
   thuTu.forEach(function(v){var a=nhom[v],ring=[];a.forEach(function(p){ring.push(p.e,p.n)});
-    if(a.length>=3)out.push({ten:'Vùng '+v,loai:'vung',ds:[[ring]],tt:{'Số đỉnh':String(a.length)}});
+    if(a.length>=3)out.push({ten:/^v[uù]ng\b/i.test(v)?v:'Vùng '+v,loai:'vung',ds:[[ring]],tt:{'Số đỉnh':String(a.length)}});
     else a.forEach(function(p){out.push({ten:p.ten,loai:'diem',ds:[[p.e,p.n]],tt:p.tt})})});
   out.loi=loi;return out;
 }
