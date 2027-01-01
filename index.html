@@ -129,6 +129,7 @@ label.l i{color:var(--red);font-style:normal}
 .hschon{display:flex;flex-wrap:wrap;gap:4px 16px}
 .hscn{margin:6px 0}.gt.hsh{font-size:15px;margin-top:10px}
 .hsmauchon{padding:4px 0;border-bottom:1px dotted var(--line)}
+.hsnut{display:flex;gap:8px}.hsnut button{flex:1;margin:0}
 .warn{background:#fff3d6;border:1px solid #f0d58a;border-radius:10px;padding:12px;margin-top:12px;color:#7a5a00}
 .lnav{display:flex;gap:6px;align-items:center}.lnav input{flex:1;text-align:center}.lnav button{padding:9px 14px}
 .lcal{width:100%;border-collapse:collapse;table-layout:fixed}
@@ -499,7 +500,7 @@ window.addEventListener('resize',sauCheDoMayTinh);window.addEventListener('orien
 document.addEventListener('DOMContentLoaded',sauCheDoMayTinh);setTimeout(sauCheDoMayTinh,0);
 
 /* ===== CỠ CHỮ (mỗi máy chọn riêng) ===== */
-var BAN_APP='1.1';
+var BAN_APP='3.1';
 /* 30/12/2026: lên phiên bản ứng dụng mới → bỏ cấu hình đã lưu (bản lưu loại 'c': NK_CAUHINH…) để lần mở đầu có ngay ô nhập mới */
 (function(){try{if(localStorage.getItem('qlct_ban_cfg')!==BAN_APP){var a=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('qlct_c:')===0&&/^qlct_c:[^:]*:c:/.test(k))a.push(k)}
   a.forEach(function(k){localStorage.removeItem(k)});localStorage.setItem('qlct_ban_cfg',BAN_APP)}}catch(e){}})();
@@ -879,7 +880,7 @@ var TC_DS=[
   {ma:'BC',ic:'📈',t:'Báo cáo',s:'Toàn hạt, theo xã, theo cán bộ, của tôi',fn:function(){bcHome()},coThay:function(){return true}},
   {ma:'CM',ic:'🎓',t:'Hoạt động chuyên môn',s:'Lịch chuyên môn cả hạt',rieng:1,fn:function(){cmHome()},coThay:function(c,RG){return !!RG.CM}},
   /* 30/12/2026: "Biên bản" → "Tạo hồ sơ" (cây: tạo biên bản, hồ sơ xử lý vi phạm, xác nhận bảng kê lâm sản, phương án khai thác) */
-  {ma:'BB',ic:'📋',t:'Tạo hồ sơ',s:'Biên bản, hồ sơ xử lý vi phạm, bảng kê lâm sản, phương án khai thác, tiếp nhận ĐVHD',rieng:1,fn:function(){bbHome()},coThay:function(c,RG){return !!RG.BB}},
+  {ma:'BB',ic:'📋',t:'Thủ tục hành chính',s:'Biên bản; hồ sơ bảng kê lâm sản, khai thác, nuôi, cứu hộ động vật, CITES… – lập hồ sơ hoặc tải mẫu',rieng:1,fn:function(){bbHome()},coThay:function(c,RG){return !!RG.BB}},
   {ma:'VB',ic:'⚖️',t:'Văn bản pháp luật',s:'Luật, nghị định, thông tư – tra cứu nhanh',rieng:1,fn:function(){vbHome()},coThay:function(c,RG){return !!RG.VB}},
   /* 01/01/2027 (2.9): khôi phục bản đồ – CHỈ XEM (bản đồ nền, tìm điểm/vùng, điểm biến động rừng); không còn biên tập, in sơ đồ */
   {ma:'BD',ic:'🗺️',t:'Bản đồ',s:'Xem bản đồ nền, tìm điểm / vùng, điểm biến động rừng',rieng:1,fn:function(){bdHome()},coThay:function(c,RG){return !!RG.BD}},
@@ -1385,26 +1386,26 @@ function bbHome(tab){
    Lưu hoặc xuất Word đều lưu biên bản (BB_LUU); lưu xong mở phiếu nhật ký điền sẵn (bbGhiNk) – người dùng xem lại rồi bấm Ghi;
    ghi xong gắn mã nhật ký vào biên bản (data.nk). */
 var BB_CHUA_MAU=[
-  {so:'2',ten:'Lập hồ sơ xử lý vi phạm',ic:'⚖️',mo:'Biên bản vi phạm hành chính, biên bản tạm giữ tang vật, phương tiện… (theo mẫu quy định).'}
+  {so:'2',ten:'Hồ sơ xử lý vi phạm',ic:'⚖️',mo:'Biên bản vi phạm hành chính, biên bản tạm giữ tang vật, phương tiện… (theo mẫu quy định).'}
 ];
 /* 01/01/2027 (3.0): các hồ sơ theo mẫu Thông tư 65/2026, 66/2026 – phiếu nhập và xuất Word ở hoso.js (nạp khi bấm), mẫu ở mau/hs/.
    Mỗi hồ sơ lưu thành một dòng BIEN_BAN, mẫu "HS_<nhóm>". Danh sách nhóm (trùng với HS_NHOM trong hoso.js): */
 var HS_MENU=[
-  ['II','🪵','Lập hồ sơ xác nhận bảng kê lâm sản','Bảng kê lâm sản, đề nghị xác nhận bảng kê lâm sản.'],
-  ['III','🌲','Lập hồ sơ khai thác gỗ, thực vật rừng ngoài gỗ','Phương án khai thác (tổ chức / hộ gia đình, cá nhân), đề nghị phê duyệt, biên bản kiểm tra hiện trường, quyết định phê duyệt, báo cáo khai thác.'],
-  ['IV','🐾','Lập hồ sơ nuôi động vật rừng thông thường','Khai báo nuôi, trồng; sổ theo dõi; thông báo chấm dứt, thay đổi địa điểm nuôi, trồng.'],
-  ['V','🦎','Lập hồ sơ cứu hộ động vật rừng thông thường','Biên bản tiếp nhận, trả lại, xác nhận sức khỏe, tiêu hủy động vật; đề nghị tiếp nhận tài sản.'],
-  ['VI','🔍','Lập hồ sơ xác minh, xác nhận bảng kê lâm sản','Biên bản xác minh nguồn gốc, kiểm tra lâm sản, kiểm tra khai thác; bảng kê lâm sản (Mẫu 01, 02).'],
-  ['VII','🤝','Lập hồ sơ tiếp nhận tự nguyện chuyển giao','Biên bản bàn giao, tiếp nhận thực vật rừng, động vật rừng, thủy sản.'],
-  ['VIII','📦','Lập hồ sơ xử lý tang vật, vật chứng','Đề nghị tiếp nhận tài sản, biên bản tiêu hủy, xác nhận sức khỏe, thả động vật; báo cáo gỗ tịch thu.'],
-  ['IX','🕊️','Lập hồ sơ thả động vật nguy cấp, quý, hiếm','Phương án thả, đơn đề nghị, văn bản đồng ý, xác nhận sức khỏe, biên bản thả.'],
-  ['XI','🌿','Lập hồ sơ nuôi, trồng loài CITES','Phương án nuôi/trồng, sổ theo dõi, đề nghị cấp và đính chính giấy phép CITES, thông báo số lượng giới hạn.'],
+  ['II','🪵','Hồ sơ xác nhận bảng kê lâm sản','Bảng kê lâm sản, đề nghị xác nhận bảng kê lâm sản.'],
+  ['III','🌲','Hồ sơ khai thác gỗ, thực vật rừng ngoài gỗ','Phương án khai thác (tổ chức / hộ gia đình, cá nhân), đề nghị phê duyệt, biên bản kiểm tra hiện trường, quyết định phê duyệt, báo cáo khai thác.'],
+  ['IV','🐾','Hồ sơ nuôi động vật rừng thông thường','Khai báo nuôi, trồng; sổ theo dõi; thông báo chấm dứt, thay đổi địa điểm nuôi, trồng.'],
+  ['V','🦎','Hồ sơ cứu hộ động vật rừng thông thường','Biên bản tiếp nhận, trả lại, xác nhận sức khỏe, tiêu hủy động vật; đề nghị tiếp nhận tài sản.'],
+  ['VI','🔍','Hồ sơ xác minh, xác nhận bảng kê lâm sản','Biên bản xác minh nguồn gốc, kiểm tra lâm sản, kiểm tra khai thác; bảng kê lâm sản (Mẫu 01, 02).'],
+  ['VII','🤝','Hồ sơ tiếp nhận tự nguyện chuyển giao','Biên bản bàn giao, tiếp nhận thực vật rừng, động vật rừng, thủy sản.'],
+  ['VIII','📦','Hồ sơ xử lý tang vật, vật chứng','Đề nghị tiếp nhận tài sản, biên bản tiêu hủy, xác nhận sức khỏe, thả động vật; báo cáo gỗ tịch thu.'],
+  ['IX','🕊️','Hồ sơ thả động vật nguy cấp, quý, hiếm','Phương án thả, đơn đề nghị, văn bản đồng ý, xác nhận sức khỏe, biên bản thả.'],
+  ['XI','🌿','Hồ sơ nuôi, trồng loài CITES','Phương án nuôi/trồng, sổ theo dõi, đề nghị cấp và đính chính giấy phép CITES, thông báo số lượng giới hạn.'],
   ['XII','📎','Mẫu bổ sung (Thông tư 65)','Sổ theo dõi xác nhận bảng kê, thông báo hủy bảng kê, phương án và quyết định khai thác động vật rừng, biên bản thả.']
 ];
-function hsTen(k){var x=HS_MENU.filter(function(m){return m[0]===k})[0];return x?x[2].replace(/^Lập hồ sơ /,'Hồ sơ '):'Hồ sơ'}
-/* mở hồ sơ (nạp hoso.js khi cần): rec = bản đã lưu (sửa), f0 = dữ liệu có sẵn (sao chép), xuat = chỉ tạo file */
+function hsTen(k){var x=HS_MENU.filter(function(m){return m[0]===k})[0];return x?x[2]:'Hồ sơ'}
+/* mở hồ sơ (nạp hoso.js khi cần): rec = bản đã lưu (sửa), f0 = dữ liệu có sẵn (sao chép), xuat = true: chỉ tạo file / 'mau': tải mẫu trống (zip) */
 function hsMo(k,rec,f0,xuat){
-  var go=function(){if(xuat)window.HS.xuat(rec.data);else window.HS.mo(k,rec,f0)};
+  var go=function(){if(xuat==='mau')window.HS.taiMau(k);else if(xuat)window.HS.xuat(rec.data);else window.HS.mo(k,rec,f0)};
   if(window.HS&&HS.mo)return go();
   var quay=function(){bbRender('bb')};
   if(!xuat)show([msgCard('Đang mở hồ sơ…')],quay);
@@ -1432,8 +1433,8 @@ var BB_HS={
 var BB_HS_THU_TU=['VP','BK','PA','DV'];
 function bbHsCua(mau){var k=null;BB_HS_THU_TU.forEach(function(x){if(BB_HS[x].mau.indexOf(mau)>=0)k=x});return k}
 function bbList(body){
-  body.appendChild(el('div',{class:'card'},[el('p',{class:'hello',text:'📋 Tạo hồ sơ'}),
-    el('div',{class:'mut',text:'Chọn loại hồ sơ cần lập. Biên bản, hồ sơ đã lưu hoặc đã xuất file nằm ở mục cuối "Biên bản / hồ sơ đã tạo".'})]));
+  body.appendChild(el('div',{class:'card'},[el('p',{class:'hello',text:'📋 Thủ tục hành chính'}),
+    el('div',{class:'mut',text:'Chọn loại hồ sơ: "Tạo hồ sơ mới" để nhập và xuất file Word, hoặc "Tải mẫu" để tải các mẫu trống (gói .zip) về điền tay. Biên bản, hồ sơ đã lưu nằm ở mục cuối "Biên bản / hồ sơ đã tạo".'})]));
   /* 1. Tạo biên bản */
   body.appendChild(bbCay('1','📝','Tạo biên bản',[
     el('div',{class:'gt',text:'Tạo biên bản'}),
@@ -1448,8 +1449,10 @@ function bbList(body){
   /* 3–12: hồ sơ theo mẫu Thông tư 65, 66/2026 (hoso.js) */
   HS_MENU.forEach(function(m,i){
     body.appendChild(bbCay(String(i+3),m[1],m[2],[el('div',{class:'mut',style:'margin-top:6px',text:m[3]}),
-      el('button',{class:'p',style:'width:100%;margin-top:8px',text:'＋ Lập hồ sơ mới',onclick:function(){hsMo(m[0])}}),
-      el('div',{class:'hint',text:'Thông tin chung nhập một lần cho cả hồ sơ; tạo file Word đúng mẫu. Hồ sơ đã lưu nằm ở mục cuối "Biên bản / hồ sơ đã tạo".'})],false));
+      el('div',{class:'btns hsnut',style:'margin-top:8px'},[
+        el('button',{class:'p',text:'＋ Tạo hồ sơ mới',onclick:function(){hsMo(m[0])}}),
+        el('button',{class:'s',text:'📥 Tải mẫu',onclick:function(){hsMo(m[0],null,null,'mau')}})]),
+      el('div',{class:'hint',text:'Tạo hồ sơ mới: nhập thông tin (phần chung nhập một lần) rồi xuất file Word đúng mẫu; hồ sơ đã lưu nằm ở mục cuối. Tải mẫu: tải gói .zip các mẫu trống (có chú thích, hướng dẫn ghi) để in, điền tay.'})],false));
   });
   /* cuối cùng: Biên bản / hồ sơ đã tạo – luôn đóng, bấm mới tải */
   var ds=el('div',{}),dem=el('span',{class:'mut',text:''});
@@ -2312,7 +2315,7 @@ function nkForm(body,edit,preset){
         if(BBN){
           var bbThe=body.querySelector('.bbnk');if(bbThe)bbThe.remove();
           if(r.ma&&r.ma[0]&&BBN.ma)bbGanNk(BBN,r.ma[0]).then(function(x){if(x&&x.ok)BBN.data.nk=r.ma[0]}).catch(function(){});
-          msg.appendChild(el('p',{},[el('button',{class:'s',text:'📋 Về Tạo hồ sơ',onclick:function(){bbHome()}})]));
+          msg.appendChild(el('p',{},[el('button',{class:'s',text:'📋 Về Thủ tục hành chính',onclick:function(){bbHome()}})]));
         }
         if(bd.ds.length){if(r.offline||!r.ma||!r.ma[0])msg.appendChild(el('div',{class:'bad',text:'Thông tin điểm chỉ ghi trong nội dung nhật ký (đang mất mạng) – chưa hiện trên bản đồ.'}));
           else call('BDR_TU_GHI',{nk:r.ma[0],ds:bd.ds}).then(function(x){msg.appendChild(el('div',{class:x&&x.ok?'ok':'bad',text:x&&x.ok?'Đã lưu '+x.soDiem+' điểm kiểm tra biến động rừng (hiện trên bản đồ nếu có tọa độ).':'Chưa lưu được thông tin điểm: '+((x&&x.message)||'lỗi')}))})
@@ -2327,7 +2330,7 @@ function nkForm(body,edit,preset){
   }
   [BBN?el('div',{class:'card bbnk'},[el('b',{text:'📝 Ghi nhật ký từ biên bản'}),el('div',{text:BBN.tieuDe+' – '+fmtVN(BBN.ngay)}),
     el('div',{class:'hint',text:'Đã điền sẵn từ biên bản: ngày, buổi (theo giờ), hoạt động, cán bộ cùng, người tham gia khác, nội dung, địa điểm, số liệu. Xem lại, chọn thêm nếu còn trống rồi bấm "Ghi nhật ký".'}),
-    el('p',{},[el('button',{class:'s',text:'Bỏ qua, về Tạo hồ sơ',onclick:function(){bbHome()}})])]):null,
+    el('p',{},[el('button',{class:'s',text:'Bỏ qua, về Thủ tục hành chính',onclick:function(){bbHome()}})])]):null,
    NV?el('div',{class:'card'},[el('b',{text:'Báo hoàn thành nhiệm vụ'}),el('div',{text:NV.ten}),
     el('div',{class:'hint',text:'Điền thông tin như ghi nhật ký. Khi bấm "Báo hoàn thành", hệ thống ghi nhật ký (hiện trên lịch công tác) rồi đánh dấu nhiệm vụ hoàn thành hôm nay.'})]):null,
    el('div',{class:'card'},[
@@ -5212,7 +5215,7 @@ function qtRender(r){
         return el('label',{style:'display:flex;gap:10px;align-items:center;margin:4px 0'},[x,el('span',{text:u.ten+(qtv?' (quản trị – luôn thấy)':'')})]);
       }));
       chonCa(ds);
-      var mo=el('details',{style:'margin-top:10px'},[el('summary',{style:'cursor:pointer'},[el('b',{text:({BB:'📋 ',VB:'⚖️ ',DN:'🛰️ ',NQ:'🏛️ ',CM:'🎓 ',SVB:'📒 '}[c.ma]||'🧪 ')+(c.ma==='BB'?'Tạo hồ sơ (biên bản, hồ sơ xử lý vi phạm…)':c.ten)}),dem]),ds]);
+      var mo=el('details',{style:'margin-top:10px'},[el('summary',{style:'cursor:pointer'},[el('b',{text:({BB:'📋 ',VB:'⚖️ ',DN:'🛰️ ',NQ:'🏛️ ',CM:'🎓 ',SVB:'📒 '}[c.ma]||'🧪 ')+(c.ma==='BB'?'Thủ tục hành chính (biên bản, hồ sơ theo mẫu…)':c.ten)}),dem]),ds]);
       return mo;
     }));
     var rgBtn=el('button',{class:'p',text:'Lưu',onclick:function(){
