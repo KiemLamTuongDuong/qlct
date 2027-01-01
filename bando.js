@@ -10,7 +10,7 @@
 (function(){
 'use strict';
 var BD=window.BD={};
-BD.PHIEN='01/01/2027 (d) – chỉ xem';   // hiện ở cuối màn bản đồ – để biết điện thoại đã nhận bản
+BD.PHIEN='01/01/2027 (e) – chỉ xem';   // hiện ở cuối màn bản đồ – để biết điện thoại đã nhận bản
 /* ===== CĂN CHỈNH NHANH (người dùng tự sửa được, rồi tải lại bando.js lên GitHub) =====
    KHUNG_DT  : chiều cao khung bản đồ trên điện thoại = tỷ lệ chiều cao màn hình (0.5 = một nửa)
    KHUNG_MT  : như trên, cho máy tính (màn rộng ≥ 980px)
@@ -719,6 +719,7 @@ function manXem(){
     nutMat=el('button',{class:S.xemLo?'p':'s',text:'👁 Lô',title:'Bật/tắt xem thông tin lô',onclick:function(){S.xemLo=!S.xemLo;luu();nutMat.className=S.xemLo?'p':'s';
       if(S.xemLo&&!cham)thongBao('Chạm vào lô trên bản đồ để xem thông tin.',2500);ve()}}),
     el('button',{class:'s',text:'🎯 Đo điểm',onclick:function(){doDiem(function(k){cham={e:k.e,n:k.n,acc:k.acc,so:k.so};V.cx=k.e;V.cy=k.n;if(V.s<1)V.s=2;ve();luuXem()})}}),
+    el('button',{class:'s',text:'➕ Tạo điểm',title:'Tạo điểm tại tâm bản đồ (dấu +) hoặc vị trí GPS',onclick:function(){taoDiem()}}),
     el('button',{class:'p',text:'🔍 Tìm điểm / vùng',onclick:function(){moTim(sauTim)}})]);
   var dsTim=el('div',{class:'bdlop'});
   show([bar,cv,info,dsTim],function(){tatGps();boot()});
@@ -747,8 +748,34 @@ function manXem(){
       tim:function(c,X2,Y2){veTim(c,X2,Y2,dprNow,S.chon)}});
     veDiemBdr(ctx,dprNow);
     veThuocManHinh(ctx,cv,V.s,dprNow);
+    veTam(ctx,dprNow);
     if(!nhanh)veInfo()};
   var veNhanh=moiKhung(function(){ve(true)});
+  /* dấu + ở tâm khung bản đồ (01/01/2027 e) – viền trắng để thấy trên mọi nền */
+  function veTam(ctx,k){var x=cv.width/2,y=cv.height/2,r=13*k,g=3*k;ctx.save();ctx.lineCap='round';
+    [['rgba(255,255,255,.9)',4.5*k],['#111',1.8*k]].forEach(function(n){ctx.strokeStyle=n[0];ctx.lineWidth=n[1];ctx.beginPath();
+      ctx.moveTo(x-r,y);ctx.lineTo(x-g,y);ctx.moveTo(x+g,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y-g);ctx.moveTo(x,y+g);ctx.lineTo(x,y+r);ctx.stroke()});
+    ctx.restore()}
+  /* ➕ Tạo điểm: tại tâm bản đồ, vị trí GPS hiện tại hoặc đo trung bình nhiều lần → thêm vào "Điểm / vùng đã tìm" */
+  function taoDiem(){
+    var ten=el('input',{type:'text',value:'Điểm '+(S.tim.length+1)}),ttGps=el('div',{class:'hint'});
+    var them=function(e,n,nguon,tt){var nm=ten.value.trim()||('Điểm '+(S.tim.length+1));
+      var T=themTim({ten:nm,loai:'diem',ds:[[Math.round(e*10)/10,Math.round(n*10)/10]],tt:tt||null},nguon);ov.remove();sauTim([T]);thongBao('Đã tạo điểm "'+nm+'".',2500)};
+    var nutGps=el('button',{class:'s',text:'📍 Vị trí của tôi (GPS)',onclick:function(){if(!GPS.e){alert(GPS.loi||'Chưa bắt được GPS, chờ thêm.');return}
+      them(GPS.e,GPS.n,'GPS',{'Sai số GPS':'±'+Math.round(GPS.acc)+' m'})}});
+    var capGps=function(){if(!document.body.contains(ov))return false;nutGps.disabled=!GPS.e;
+      ttGps.textContent=GPS.e?'GPS: X = '+so(GPS.n,1)+', Y = '+so(GPS.e,1)+' (±'+Math.round(GPS.acc)+' m)':(GPS.loi||'Đang bắt GPS…')};
+    var ov=el('div',{class:'xlov'},[el('div',{class:'xlbox bdf'},[el('div',{class:'gt',text:'➕ Tạo điểm'}),
+      el('label',{text:'Tên điểm'}),ten,
+      el('div',{style:'display:flex;flex-direction:column;gap:8px;margin-top:12px'},[
+        el('button',{class:'p',text:'✛ Tâm bản đồ (dấu +)',onclick:function(){them(V.cx,V.cy,'Tâm bản đồ')}}),
+        el('div',{class:'hint',text:'Tâm: X = '+so(V.cy,1)+', Y = '+so(V.cx,1)+(loTai(V.cx,V.cy)?' · '+tenLo(loTai(V.cx,V.cy)):'')}),
+        nutGps,ttGps,
+        el('button',{class:'s',text:'🎯 Đo điểm (đứng yên, lấy trung bình nhiều lần)',onclick:function(){var nm=ten.value;ov.remove();
+          doDiem(function(k){ov=el('div',{});ten.value=nm;them(k.e,k.n,'Đo GPS',{'Sai số':'±'+Math.round(k.acc)+' m','Số lần đo':String(k.so)})})}}),
+        el('button',{class:'s',text:'Đóng',onclick:function(){ov.remove()}})])])]);
+    document.body.appendChild(ov);capGps();batGps(capGps);
+  }
   function veInfo(){
     var kq=[];
     if(GPS.e){kq.push(el('div',{},[el('b',{text:'📍 Vị trí của tôi: '}),'X = '+so(GPS.n,1)+'  Y = '+so(GPS.e,1)+' (±'+Math.round(GPS.acc)+' m)']));
@@ -766,6 +793,7 @@ function manXem(){
       kq.push(lx?bangLo(lx,cham?'Lô tại điểm chạm':'Lô đang đứng'):el('div',{class:'hint',text:'👁 Chạm vào lô trên bản đồ để xem thông tin.'}))}
     if(BDRD&&BDRD.length){var chua=BDRD.filter(function(p){return !p.d.xong}).length;
       kq.push(el('div',{},[el('b',{text:'📍 Biến động rừng: ',style:'color:#c00'}),BDRD.length+' điểm ('+chua+' chưa kiểm tra – đỏ, '+(BDRD.length-chua)+' đã kiểm tra – xanh). Chạm vào điểm để nhập/xem kết quả.']))}
+    kq.push(el('div',{class:'mut',text:'✛ Tâm bản đồ: X = '+so(V.cy,1)+'  Y = '+so(V.cx,1)}));
     kq.push(el('div',{class:'mut',text:'VN-2000 múi 3°, KTT '+kttChu(ktt())+(GOI?' · '+GOI.g.ten:'')}));
     info.innerHTML='';kq.forEach(function(x){info.appendChild(x)});
   }
