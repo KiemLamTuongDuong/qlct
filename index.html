@@ -500,7 +500,7 @@ window.addEventListener('resize',sauCheDoMayTinh);window.addEventListener('orien
 document.addEventListener('DOMContentLoaded',sauCheDoMayTinh);setTimeout(sauCheDoMayTinh,0);
 
 /* ===== CỠ CHỮ (mỗi máy chọn riêng) ===== */
-var BAN_APP='3.1';
+var BAN_APP='1.0';
 /* 30/12/2026: lên phiên bản ứng dụng mới → bỏ cấu hình đã lưu (bản lưu loại 'c': NK_CAUHINH…) để lần mở đầu có ngay ô nhập mới */
 (function(){try{if(localStorage.getItem('qlct_ban_cfg')!==BAN_APP){var a=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('qlct_c:')===0&&/^qlct_c:[^:]*:c:/.test(k))a.push(k)}
   a.forEach(function(k){localStorage.removeItem(k)});localStorage.setItem('qlct_ban_cfg',BAN_APP)}}catch(e){}})();
@@ -1386,7 +1386,7 @@ function bbHome(tab){
    Lưu hoặc xuất Word đều lưu biên bản (BB_LUU); lưu xong mở phiếu nhật ký điền sẵn (bbGhiNk) – người dùng xem lại rồi bấm Ghi;
    ghi xong gắn mã nhật ký vào biên bản (data.nk). */
 var BB_CHUA_MAU=[
-  {so:'2',ten:'Hồ sơ xử lý vi phạm',ic:'⚖️',mo:'Biên bản vi phạm hành chính, biên bản tạm giữ tang vật, phương tiện… (theo mẫu quy định).'}
+  {so:'2',ten:'Hồ sơ xử lý vi phạm',ic:'⚖️',hs:'I',mo:'Biên bản, quyết định xử lý vi phạm hành chính theo NĐ 118/2021, NĐ 68/2025, NĐ 190/2025: biên bản vi phạm, tạm giữ, tịch thu, tiêu hủy tang vật; quyết định xử phạt, tạm giữ, cưỡng chế…'}
 ];
 /* 01/01/2027 (3.0): các hồ sơ theo mẫu Thông tư 65/2026, 66/2026 – phiếu nhập và xuất Word ở hoso.js (nạp khi bấm), mẫu ở mau/hs/.
    Mỗi hồ sơ lưu thành một dòng BIEN_BAN, mẫu "HS_<nhóm>". Danh sách nhóm (trùng với HS_NHOM trong hoso.js): */
@@ -1444,7 +1444,8 @@ function bbList(body){
   /* 2–4: chưa có mẫu */
   BB_CHUA_MAU.forEach(function(m){
     body.appendChild(bbCay(m.so,m.ic,m.ten,[el('div',{class:'mut',style:'margin-top:6px',text:m.mo}),
-      el('div',{class:'hint bbchuamau',text:'⏳ Đang chuẩn bị mẫu – chức năng sẽ có khi mẫu biên bản, hồ sơ được đưa vào.'})],false));
+      m.hs?el('div',{class:'btns hsnut',style:'margin-top:8px'},[el('button',{class:'s',text:'📥 Tải mẫu',onclick:function(){hsMo(m.hs,null,null,'mau')}})]):null,
+      el('div',{class:'hint bbchuamau',text:m.hs?'Tải mẫu: gói .zip các mẫu biên bản, quyết định (chia thư mục Biên bản / Quyết định / Mẫu khác) để in, điền tay. Lập hồ sơ trên ứng dụng: đang chuẩn bị.':'⏳ Đang chuẩn bị mẫu – chức năng sẽ có khi mẫu biên bản, hồ sơ được đưa vào.'})],false));
   });
   /* 3–12: hồ sơ theo mẫu Thông tư 65, 66/2026 (hoso.js) */
   HS_MENU.forEach(function(m,i){
